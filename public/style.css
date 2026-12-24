@@ -292,3 +292,26 @@ td.sats { color: var(--orange); font-weight: 800; }
   .preview-side { position: static; }
   .topbar { flex-wrap: wrap; }
 }
+
+.gallery-card { margin-top: 22px; }
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+}
+.gallery-item {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0b0908;
+  text-decoration: none;
+  color: inherit;
+  transition: transform .15s, border-color .15s;
+}
+.gallery-item:hover { transform: translateY(-3px); border-color: var(--orange); }
+.gallery-item img { width: 100%; aspect-ratio: 1; display: block; background: #0b0908; }
+.gallery-meta { padding: 10px 12px; }
+.gallery-meta strong { display: block; font-size: 13px; color: var(--text); margin-bottom: 2px; }
+.gallery-meta span { font-size: 11px; color: var(--muted); }
+.action-row a.btn { text-decoration: none; display: inline-flex; align-items: center; }

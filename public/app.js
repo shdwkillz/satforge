@@ -190,10 +190,11 @@
     $('modal-title').innerHTML = title || `Pay <span class="orange">${invoice.sats.toLocaleString('en-US')} sats</span>`;
     $('modal-sats').textContent = invoice.sats.toLocaleString('en-US');
     $('modal-invoice').value = invoice.bolt11;
+    $('modal-open').href = 'lightning:' + invoice.bolt11;
     $('demo-banner').hidden = !invoice.demo;
     $('modal-subtitle').textContent = invoice.demo
       ? 'Demo invoice — use the button below to simulate a Lightning settlement.'
-      : 'Scan with any Lightning wallet to complete payment.';
+      : 'Scan with any Lightning wallet, or tap Open to pay in your wallet app.';
     setStatus($('modal-status'), 'Waiting for payment…');
     $('modal-timer').textContent = '15:00';
     renderQr($('modal-qr'), invoice.bolt11);
@@ -232,6 +233,23 @@
     } catch (err) {
       console.error(err);
     }
+  }
+
+  async function refreshGallery() {
+    try {
+      const data = await api('/api/gallery');
+      const items = data.items || [];
+      const el = $('gallery');
+      if (!el) return;
+      el.innerHTML = items.length ? items.map((it) => `
+        <a class="gallery-item" href="/r/${it.token}" target="_blank" rel="noopener" title="@${escapeHtml(it.handle)} — ${escapeHtml(it.rarity)}">
+          <img src="${it.image}" alt="Proof of Stack card for ${escapeHtml(it.handle)}" loading="lazy">
+          <div class="gallery-meta">
+            <strong>@${escapeHtml(it.handle)}</strong>
+            <span>${Number(it.sats).toLocaleString('en-US')} sats · ${escapeHtml(it.rarity)}</span>
+          </div>
+        </a>`).join('') : '<div class="empty">No mints yet. Be the first to forge a Proof-of-Stack card.</div>';
+    } catch (err) { console.error(err); }
   }
 
   function escapeHtml(s) {
@@ -303,6 +321,7 @@
     buildTipPresets();
     updatePreview();
     refreshLedger();
+    refreshGallery();
 
     // Deep link to a paid receipt
     const receipt = new URLSearchParams(location.search).get('receipt');
@@ -367,6 +386,7 @@
           : 'Real Lightning invoice — settles straight to your wallet.';
         setStatus($('tip-status'), 'Waiting for payment…');
         renderQr($('tip-qr'), invoice.bolt11);
+        $('tip-open').href = 'lightning:' + invoice.bolt11;
         $('tip-check').textContent = invoice.demo ? 'Simulate payment ⚡' : 'Check payment';
         $('tip-check').onclick = async () => {
           stopPolling();
@@ -398,6 +418,10 @@
       $('tip-copy').textContent = 'Copied!';
       setTimeout(() => ($('tip-copy').textContent = 'Copy invoice'), 1500);
     });
+    $('tip-open').addEventListener('click', (e) => {
+      if (!state.tipInvoice) { e.preventDefault(); return; }
+      $('tip-open').href = 'lightning:' + state.tipInvoice.bolt11;
+    });
 
     // Modal controls
     $('modal-close').addEventListener('click', closeModal);
@@ -417,6 +441,7 @@
           await unlockCard(paid.token);
         }
         await refreshLedger();
+        refreshGallery();
       } catch (err) {
         setStatus($('modal-status'), err.message, 'bad');
       }
@@ -430,7 +455,7 @@
     $('dl-png').addEventListener('click', () => downloadPng().catch((e) => alert(e.message)));
     $('copy-receipt').addEventListener('click', async () => {
       if (!state.unlockedToken) return;
-      const link = `${location.origin}/?receipt=${state.unlockedToken}`;
+      const link = `${location.origin}/r/${state.unlockedToken}`;
       await navigator.clipboard.writeText(link);
       $('copy-receipt').textContent = 'Link copied!';
       setTimeout(() => ($('copy-receipt').textContent = 'Copy share link'), 1500);

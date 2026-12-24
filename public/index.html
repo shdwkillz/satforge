@@ -132,10 +132,19 @@
           <p id="tip-mode-note" class="muted small"></p>
           <div class="action-row">
             <button id="tip-copy" class="btn ghost" type="button">Copy invoice</button>
+            <a id="tip-open" class="btn ghost" href="#" target="_blank" rel="noopener">Open wallet</a>
             <button id="tip-check" class="btn primary" type="button">Check payment</button>
           </div>
           <div id="tip-status" class="status-line"></div>
         </div>
+      </div>
+
+      <div class="card gallery-card">
+        <div class="card-head">
+          <h2>Recent mints</h2>
+          <span class="muted">Real Proof-of-Stack cards settled over Lightning</span>
+        </div>
+        <div id="gallery" class="gallery-grid"></div>
       </div>
     </section>
 
@@ -186,6 +195,7 @@
       <div class="invoice-row">
         <input id="modal-invoice" type="text" readonly aria-label="BOLT11 invoice">
         <button id="modal-copy" class="btn ghost" type="button">Copy</button>
+        <a id="modal-open" class="btn ghost" href="#" target="_blank" rel="noopener">Open</a>
       </div>
       <div id="demo-banner" class="demo-banner" hidden>
         <span>DEMO MODE — this invoice is not payable.</span>

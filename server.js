@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const http = require('http');
 const fs = require('fs');
@@ -49,8 +49,8 @@ function setHeaders(res, status, type, extra = {}) {
   res.writeHead(status, {
     'Content-Type': type,
     'X-Content-Type-Options': 'nosniff',
-    'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'no-referrer',
+    'Access-Control-Allow-Origin': '*',
     ...extra,
   });
 }
@@ -58,6 +58,14 @@ function setHeaders(res, status, type, extra = {}) {
 function sendJson(res, status, obj) {
   setHeaders(res, status, 'application/json; charset=utf-8');
   res.end(JSON.stringify(obj));
+}
+
+function sendHtml(res, html, status = 200) {
+  setHeaders(res, status, 'text/html; charset=utf-8', {
+    'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'",
+    'Cache-Control': 'no-store',
+  });
+  res.end(html);
 }
 
 function sendSvg(res, svg, status = 200) {
@@ -105,7 +113,7 @@ function checkRateLimit(ip) {
     rateLimit.set(ip, entry);
   }
   entry.count += 1;
-  return entry.count <= 40;
+  return entry.count <= 60;
 }
 
 function publicOrder(order) {
@@ -147,8 +155,114 @@ function settle(order) {
   return order;
 }
 
+function gallery() {
+  return Object.entries(settledOrders)
+    .filter(([, o]) => o.kind === 'mint' && o.design)
+    .sort((a, b) => String(b[1].paidAt).localeCompare(String(a[1].paidAt)))
+    .slice(0, 24)
+    .map(([token, o]) => {
+      const d = art.normalizeDesign(o.design);
+      const id = art.proofId(d);
+      return {
+        token,
+        handle: d.handle,
+        message: d.message,
+        palette: d.palette,
+        pattern: d.pattern,
+        sats: o.sats,
+        paidAt: o.paidAt,
+        proof: id,
+        rarity: art.rarityFromId(id).name,
+        image: `/api/receipt/${token}`,
+      };
+    });
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function receiptPage(token, order) {
+  const d = art.normalizeDesign(order.design);
+  const svg = art.renderSvg(d, { paid: true, paidSats: order.sats });
+  const id = art.proofId(d);
+  const rarity = art.rarityFromId(id).name;
+  const title = `SatForge — @${d.handle} (${rarity})`;
+  const desc = `${d.message} · ${order.sats} sats · Proof ${id}`;
+  const img = `/api/receipt/${token}`;
+  return `<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${esc(img)}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root{--bg:#0a0908;--panel:#141210;--line:#2d2721;--orange:#f7931a;--text:#f7f2ec;--muted:#9c9186}
+  *{box-sizing:border-box} body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;display:grid;place-items:center;padding:24px}
+  .wrap{max-width:760px;width:100%}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px}
+  .brand{color:var(--orange);font-weight:900;letter-spacing:1px;text-decoration:none;font-size:20px}
+  .pill{font-size:11px;padding:6px 10px;border-radius:999px;border:1px solid #245a3f;background:#123124;color:#4ade80;font-weight:800}
+  .card{background:linear-gradient(180deg,var(--panel),#100e0c);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+  .art{width:100%;max-width:640px;margin:0 auto;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+  .art svg{width:100%;height:auto;display:block}
+  .meta{display:flex;flex-wrap:wrap;gap:10px 18px;margin:18px 0;color:var(--muted);font-size:13px}
+  .meta strong{color:var(--text)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:#1b1815;color:var(--text);padding:10px 16px;border-radius:10px;font-weight:700;cursor:pointer;text-decoration:none;font-size:14px}
+  .btn.primary{background:var(--orange);color:#150f09;border-color:var(--orange)}
+  .foot{margin-top:16px;color:var(--muted);font-size:12px}
+  .foot a{color:var(--orange)}
+</style></head><body>
+<div class="wrap">
+  <div class="top"><a class="brand" href="/">₿ SatForge</a><span class="pill">PAID · LIGHTNING</span></div>
+  <div class="card">
+    <div class="art">${svg}</div>
+    <div class="meta">
+      <span><strong>@${esc(d.handle)}</strong></span>
+      <span>${esc(d.message)}</span>
+      <span>${order.sats.toLocaleString('en-US')} sats</span>
+      <span>${esc(rarity)}</span>
+      <span style="font-family:monospace">PROOF ${esc(id)}</span>
+    </div>
+    <div class="actions">
+      <a class="btn primary" href="${esc(img)}" download="satforge-${esc(id)}.svg">Download SVG</a>
+      <button class="btn" id="png">Download PNG</button>
+      <button class="btn" id="copy">Copy link</button>
+      <a class="btn" href="/">Mint your own ⚡</a>
+    </div>
+    <div class="foot">Deterministic Proof-of-Stack card · settled over Lightning · <a href="https://github.com/shdwkillz/satforge">open source</a></div>
+  </div>
+</div>
+<script>
+const svg = ${JSON.stringify(svg)};
+const name = ${JSON.stringify(`satforge-${id}`)};
+document.getElementById('copy').onclick = async () => { await navigator.clipboard.writeText(location.href); document.getElementById('copy').textContent='Copied!'; };
+document.getElementById('png').onclick = async () => {
+  const img = new Image();
+  const bytes = new TextEncoder().encode(svg); let bin=''; for(let i=0;i<bytes.length;i++) bin+=String.fromCharCode(bytes[i]);
+  img.src = 'data:image/svg+xml;base64,' + btoa(bin);
+  await new Promise((r,j)=>{img.onload=r; img.onerror=j;});
+  const c=document.createElement('canvas'); c.width=1600; c.height=1600; c.getContext('2d').drawImage(img,0,0,1600,1600);
+  const a=document.createElement('a'); a.href=c.toDataURL('image/png'); a.download=name+'.png'; a.click();
+};
+</script></body></html>`;
+}
+
 async function handleApi(req, res, url) {
   const p = url.pathname;
+
+  if (req.method === 'OPTIONS') {
+    setHeaders(res, 204, 'text/plain', {
+      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+    });
+    return res.end();
+  }
 
   if (req.method === 'GET' && p === '/api/config') {
     return sendJson(res, 200, {
@@ -156,7 +270,12 @@ async function handleApi(req, res, url) {
       palettes: art.PALETTES,
       patterns: art.PATTERNS,
       ledger: ledger.summary(),
+      gallery: gallery(),
     });
+  }
+
+  if (req.method === 'GET' && p === '/api/gallery') {
+    return sendJson(res, 200, { items: gallery() });
   }
 
   if (req.method === 'GET' && p === '/api/preview') {
@@ -176,15 +295,12 @@ async function handleApi(req, res, url) {
   }
 
   if (req.method === 'GET' && p === '/api/health') {
-    let wallet = { status: configLib.isLive(cfg) ? 'live' : 'demo' };
+    let wallet = { status: configLib.isLive(cfg) ? 'configured' : 'demo' };
     if (configLib.isLive(cfg)) {
-      try {
-        wallet = await lnbits.health(cfg);
-      } catch (err) {
-        wallet = { status: 'error', detail: err.message };
-      }
+      try { wallet = { status: 'ok', ...(await lnbits.health(cfg)) }; }
+      catch (err) { wallet = { status: 'error', detail: err.message }; }
     }
-    return sendJson(res, 200, { ok: true, mode: configLib.isLive(cfg) ? 'live' : 'demo', wallet });
+    return sendJson(res, 200, { ok: true, mode: configLib.isLive(cfg) ? 'live' : 'demo', wallet, uptime: process.uptime() });
   }
 
   if (req.method === 'POST' && p === '/api/invoice') {
@@ -193,22 +309,14 @@ async function handleApi(req, res, url) {
     }
 
     let body;
-    try {
-      body = await readBody(req);
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
-    }
+    try { body = await readBody(req); } catch (err) { return sendJson(res, 400, { error: err.message }); }
 
     const kind = body.kind === 'tip' ? 'tip' : 'mint';
     const live = configLib.isLive(cfg);
     const demo = !live;
-    let sats;
-    let design = null;
-    let memo;
-    let label;
+    let sats, design = null, memo, label;
 
     if (kind === 'mint') {
-      // Price is always enforced by the server, never trusted from the browser.
       sats = cfg.mintPriceSats;
       design = art.normalizeDesign(body.design || {});
       memo = `${cfg.memoPrefix}: Proof of Stack @${design.handle}`;
@@ -224,8 +332,7 @@ async function handleApi(req, res, url) {
     }
 
     const id = crypto.randomBytes(9).toString('hex');
-    let paymentHash;
-    let bolt11;
+    let paymentHash, bolt11;
 
     if (live) {
       try {
@@ -240,20 +347,7 @@ async function handleApi(req, res, url) {
       bolt11 = `lnbc${sats}ndemo1${id}...DEMO-INVOICE-NOT-PAYABLE`;
     }
 
-    const order = {
-      id,
-      kind,
-      sats,
-      design,
-      label,
-      paymentHash,
-      bolt11,
-      demo,
-      paid: false,
-      token: null,
-      createdAt: new Date().toISOString(),
-      expiresAt: Date.now() + 15 * 60_000,
-    };
+    const order = { id, kind, sats, design, label, paymentHash, bolt11, demo, paid: false, token: null, createdAt: new Date().toISOString(), expiresAt: Date.now() + 15 * 60_000 };
     pending.set(id, order);
     return sendJson(res, 201, publicOrder(order));
   }
@@ -262,28 +356,19 @@ async function handleApi(req, res, url) {
   if (req.method === 'GET' && matchInvoice) {
     const order = pending.get(matchInvoice[1]);
     if (!order) return sendJson(res, 404, { error: 'Invoice not found or expired.' });
-
-    if (!order.paid && Date.now() > order.expiresAt) {
-      pending.delete(order.id);
-      return sendJson(res, 410, { error: 'Invoice expired.' });
-    }
-
+    if (!order.paid && Date.now() > order.expiresAt) { pending.delete(order.id); return sendJson(res, 410, { error: 'Invoice expired.' }); }
     if (!order.paid && !order.demo) {
       try {
         const status = await lnbits.checkInvoice(cfg, order.paymentHash);
         if (status.paid) settle(order);
-      } catch (err) {
-        return sendJson(res, 502, { error: `Wallet error: ${err.message}` });
-      }
+      } catch (err) { return sendJson(res, 502, { error: `Wallet error: ${err.message}` }); }
     }
     return sendJson(res, 200, publicOrder(order));
   }
 
   const matchDemoPay = p.match(/^\/api\/invoice\/([a-f0-9]{18})\/demo-pay$/);
   if (req.method === 'POST' && matchDemoPay) {
-    if (configLib.isLive(cfg)) {
-      return sendJson(res, 403, { error: 'Demo payments are disabled in live mode.' });
-    }
+    if (configLib.isLive(cfg)) return sendJson(res, 403, { error: 'Demo payments are disabled in live mode.' });
     const order = pending.get(matchDemoPay[1]);
     if (!order) return sendJson(res, 404, { error: 'Invoice not found or expired.' });
     settle(order);
@@ -303,30 +388,28 @@ async function handleApi(req, res, url) {
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    const p = url.pathname;
 
-    if (url.pathname.startsWith('/api/')) {
-      return await handleApi(req, res, url);
+    if (p.startsWith('/api/')) return await handleApi(req, res, url);
+
+    const matchPage = p.match(/^\/r\/([a-f0-9]{48})$/);
+    if (req.method === 'GET' && matchPage) {
+      const order = settledOrders[matchPage[1]];
+      if (!order) return sendHtml(res, '<h1>Not found</h1>', 404);
+      return sendHtml(res, receiptPage(matchPage[1], order));
     }
 
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
-      return sendJson(res, 405, { error: 'Method not allowed' });
-    }
+    if (req.method !== 'GET' && req.method !== 'HEAD') return sendJson(res, 405, { error: 'Method not allowed' });
 
-    const entry = STATIC_FILES[url.pathname];
-    if (!entry) {
-      return sendJson(res, 404, { error: 'Not found' });
-    }
+    const entry = STATIC_FILES[p];
+    if (!entry) return sendJson(res, 404, { error: 'Not found' });
 
     const filePath = path.join(PUBLIC_DIR, entry.file);
     let content;
-    try {
-      content = fs.readFileSync(filePath);
-    } catch {
-      return sendJson(res, 500, { error: 'Static file missing' });
-    }
+    try { content = fs.readFileSync(filePath); } catch { return sendJson(res, 500, { error: 'Static file missing' }); }
 
     setHeaders(res, 200, entry.type, {
-      'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'",
+      'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https:; object-src 'none'; base-uri 'none'",
       'Cache-Control': 'no-cache',
     });
     return res.end(req.method === 'HEAD' ? undefined : content);
@@ -340,18 +423,9 @@ const server = http.createServer(async (req, res) => {
 server.listen(cfg.port, () => {
   const mode = configLib.isLive(cfg) ? 'LIVE ⚡ (LNbits connected)' : 'DEMO (no wallet configured yet)';
   console.log('');
-  console.log('  ██████╗ ███████╗███████╗██╗  ██╗ ██████╗ ███████╗███████╗');
-  console.log('  ██╔══██╗██╔════╝██╔════╝██║  ██║██╔═══██╗██╔════╝██╔════╝');
-  console.log('  ██████╔╝███████╗███████╗███████║██║   ██║███████╗███████╗');
-  console.log('  ██╔══██╗╚════██║╚════██║██╔══██║██║   ██║╚════██║╚════██║');
-  console.log('  ██████╔╝███████║███████║██║  ██║╚██████╔╝███████║███████║');
-  console.log('  ╚═════╝ ╚══════╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝╚══════╝');
-  console.log('');
+  console.log('  SatForge ⚡  ' + mode);
   console.log(`  → http://localhost:${cfg.port}`);
-  console.log(`  → Mode: ${mode}`);
   console.log(`  → Mint price: ${cfg.mintPriceSats} sats`);
-  if (!configLib.isLive(cfg)) {
-    console.log('  → Run "node setup.js" to connect a free LNbits wallet and earn REAL sats.');
-  }
+  if (!configLib.isLive(cfg)) console.log('  → Run "node setup.js" to connect a free LNbits wallet and earn REAL sats.');
   console.log('');
 });

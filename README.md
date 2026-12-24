@@ -39,13 +39,14 @@ Environment variables also work (handy for hosting): `PORT`, `LNBITS_URL`, `LNBI
 
 | File | Purpose |
 | --- | --- |
-| `server.js` | Zero-dependency HTTP server, invoice lifecycle, static allowlist, rate limiting |
-| `lib/art.js` | Deterministic generative SVG card engine (4 patterns, 5 palettes) |
+| `server.js` | Zero-dependency HTTP server, invoice lifecycle, public receipt pages, gallery API, CORS, rate limiting |
+| `lib/art.js` | Deterministic generative SVG card engine (6 patterns, 7 palettes) + rarity tiers |
 | `lib/lnbits.js` | Tiny LNbits API client (create + check invoices) |
 | `lib/ledger.js` | Persistent sats ledger (`data/ledger.json`) + CSV export |
 | `lib/config.js` | Config with env overrides (`data/config.json`) |
 | `setup.js` | Interactive wallet setup + `--check` / `--demo` |
-| `public/` | UI, including a vendored MIT-licensed QR generator |
+| `public/` | Full app UI (mint, tip jar, ledger, gallery) + vendored MIT QR generator |
+| `docs/` | Static GitHub Pages build (LNURL-pay Lightning Address flow, no backend) |
 
 ### API
 

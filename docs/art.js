@@ -1,4 +1,4 @@
-/* Browser port of lib/art.js — deterministic Proof-of-Stack SVG generator */
+﻿/* Browser port of lib/art.js — deterministic Proof-of-Stack SVG generator */
 (function (global) {
   'use strict';
 
@@ -8,12 +8,16 @@
     genesis: { name: 'Genesis Block', bg: '#0e0e12', bg2: '#22222c', ink: '#f7931a', soft: '#e4e4ec', line: '#343440', text: '#f6f6fa' },
     ordinal: { name: 'Ordinal Paper', bg: '#f4f0e8', bg2: '#e5ddd0', ink: '#141414', soft: '#f7931a', line: '#c9bfb0', text: '#141414' },
     liquid:  { name: 'Liquid Green', bg: '#06120e', bg2: '#0f2c22', ink: '#4ade80', soft: '#f7931a', line: '#1b4a38', text: '#e7fff2' },
+    void:    { name: 'Void Purple', bg: '#0a0612', bg2: '#1e1230', ink: '#c084fc', soft: '#f7931a', line: '#3b245a', text: '#f7f0ff' },
+    solar:   { name: 'Solar Flare', bg: '#140a00', bg2: '#2a1605', ink: '#ffb300', soft: '#fff1c2', line: '#4a2a10', text: '#fff8ea' },
   };
   const PATTERNS = {
     rings: 'Halving Rings',
     blocks: 'Block Grid',
     waves: 'Entropy Waves',
     constellation: 'UTXO Constellation',
+    merkle: 'Merkle Tree',
+    supply: 'Supply Curve',
   };
 
   function escapeXml(s) {
@@ -32,11 +36,23 @@
       seed: clean(raw.seed, 40) || 'genesis',
     };
   }
+  // same as Node: sha256 truncated to 12 hex chars (browser supports SubtleCrypto but we need sync; use simple hash for id in static)
   function proofId(design) {
     const s = JSON.stringify(design);
     let h = 2166136261;
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return (h >>> 0).toString(16).toUpperCase().padStart(8, '0');
+    // make 12-char uppercase like Node version style (deterministic, sync)
+    let h2 = 1779033703 ^ s.length;
+    for (let i = 0; i < s.length; i++) { h2 = Math.imul(h2 ^ s.charCodeAt(i), 3432918353); h2 = (h2 << 13) | (h2 >>> 19); }
+    return ((h>>>0).toString(16).padStart(8,'0') + (h2>>>0).toString(16).padStart(8,'0')).slice(0,12).toUpperCase();
+  }
+  function rarityFromId(id) {
+    const n = parseInt(String(id).slice(-2), 16);
+    if (n >= 252) return { name: 'MYTHIC', score: 5 };
+    if (n >= 236) return { name: 'LEGENDARY', score: 4 };
+    if (n >= 200) return { name: 'RARE', score: 3 };
+    if (n >= 140) return { name: 'UNCOMMON', score: 2 };
+    return { name: 'COMMON', score: 1 };
   }
   function makeRng(str) {
     let h = 1779033703 ^ str.length;
@@ -67,8 +83,7 @@
       const cell = 44;
       for (let row = 0; row < 19; row++) for (let col = 0; col < 19; col++) {
         const v = rng(); if (v < 0.42) continue;
-        const x = col * cell + 2, y = row * cell + 2, size = cell - 5;
-        const accent = v > 0.93;
+        const x = col * cell + 2, y = row * cell + 2, size = cell - 5; const accent = v > 0.93;
         out.push(`<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="3" fill="${accent ? p.ink : p.line}" opacity="${accent ? 0.85 : (0.18 + v * 0.45).toFixed(2)}"/>`);
         if (v > 0.86 && v <= 0.93) out.push(`<rect x="${x + 6}" y="${y + 6}" width="${size - 12}" height="${size - 12}" rx="2" fill="none" stroke="${p.soft}" stroke-width="1.4" opacity="0.7"/>`);
       }
@@ -76,30 +91,37 @@
       for (let w = 0; w < 11; w++) {
         const baseY = 90 + w * 56, amp = 18 + rng() * 42, phase = rng() * Math.PI * 2, freq = 0.008 + rng() * 0.006;
         let d = '';
-        for (let x = 0; x <= 800; x += 16) {
-          const y = baseY + Math.sin(x * freq + phase) * amp + Math.cos(x * freq * 0.5 + w) * 8;
-          d += (x === 0 ? 'M' : 'L') + x + ',' + y.toFixed(1) + ' ';
-        }
+        for (let x = 0; x <= 800; x += 16) { const y = baseY + Math.sin(x * freq + phase) * amp + Math.cos(x * freq * 0.5 + w) * 8; d += (x === 0 ? 'M' : 'L') + x + ',' + y.toFixed(1) + ' '; }
         out.push(`<path d="${d}" fill="none" stroke="${w % 3 === 0 ? p.ink : p.line}" stroke-width="${w % 3 === 0 ? 2.4 : 1.3}" opacity="${(0.3 + rng() * 0.5).toFixed(2)}"/>`);
       }
       for (let i = 0; i < 24; i++) { const x = rng() * 800; out.push(`<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="800" stroke="${p.line}" stroke-width="0.8" opacity="0.25"/>`); }
+    } else if (pattern === 'merkle') {
+      const levels = 6, topY = 70, botY = 700, levelH = (botY - topY) / (levels - 1), nodes = [];
+      for (let lev = 0; lev < levels; lev++) { const count = Math.pow(2, lev), row = []; for (let i = 0; i < count; i++) row.push({ x: (i + 0.5) * (800 / count), y: topY + lev * levelH + (rng() - 0.5) * 10, hot: rng() > 0.72 }); nodes.push(row); }
+      for (let lev = 0; lev < levels - 1; lev++) for (let i = 0; i < nodes[lev].length; i++) { const parent = nodes[lev][i]; for (const child of [nodes[lev+1][i*2], nodes[lev+1][i*2+1]]) { const hot = parent.hot || child.hot; out.push(`<line x1="${parent.x.toFixed(1)}" y1="${parent.y.toFixed(1)}" x2="${child.x.toFixed(1)}" y2="${child.y.toFixed(1)}" stroke="${hot ? p.ink : p.line}" stroke-width="${hot ? 1.8 : 1}" opacity="${hot ? 0.7 : 0.35}"/>`); } }
+      for (let lev = 0; lev < levels; lev++) for (const n of nodes[lev]) { const r = lev === 0 ? 14 : lev < 3 ? 8 : 4.5; out.push(`<circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${r}" fill="${n.hot ? p.ink : p.bg2}" stroke="${n.hot ? p.soft : p.line}" stroke-width="1.2" opacity="${n.hot ? 0.95 : 0.7}"/>`); if (n.hot && lev < 4) out.push(`<circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${(r * 2.2).toFixed(1)}" fill="none" stroke="${p.ink}" stroke-width="0.8" opacity="0.25"/>`); }
+    } else if (pattern === 'supply') {
+      const left = 70, right = 740, top = 120, bottom = 660, W = right - left, H = bottom - top;
+      for (let i = 0; i <= 8; i++) { const y = top + (i / 8) * H; out.push(`<line x1="${left}" y1="${y.toFixed(1)}" x2="${right}" y2="${y.toFixed(1)}" stroke="${p.line}" stroke-width="0.8" opacity="0.35"/>`); }
+      for (let i = 0; i <= 8; i++) { const x = left + (i / 8) * W; out.push(`<line x1="${x.toFixed(1)}" y1="${top}" x2="${x.toFixed(1)}" y2="${bottom}" stroke="${p.line}" stroke-width="0.8" opacity="0.35"/>`); }
+      let d = `M${left},${bottom} `, supply = 0; const total = 33;
+      for (let era = 0; era < total; era++) { const reward = 50 / Math.pow(2, era), add = reward * 210000, x0 = left + (era / total) * W, x1 = left + ((era + 1) / total) * W, y0 = bottom - (supply / 21000000) * H; supply += add; const y1 = bottom - (Math.min(supply, 21000000) / 21000000) * H; d += `L${x0.toFixed(1)},${y1.toFixed(1)} L${x1.toFixed(1)},${y1.toFixed(1)} `; if (era < 8) out.push(`<text x="${x0.toFixed(1)}" y="${(bottom + 18).toFixed(1)}" font-family="Courier New, monospace" font-size="8" fill="${p.soft}" opacity="0.45">${era}</text>`); }
+      out.push(`<path d="${d}" fill="none" stroke="${p.ink}" stroke-width="2.8" opacity="0.9"/>`);
+      out.push(`<path d="${d} L${right},${bottom} Z" fill="${p.ink}" opacity="0.07"/>`);
+      const capY = top; out.push(`<line x1="${left}" y1="${capY}" x2="${right}" y2="${capY}" stroke="${p.soft}" stroke-width="1.2" stroke-dasharray="6 6" opacity="0.6"/>`);
+      out.push(`<text x="${right - 4}" y="${capY + 16}" text-anchor="end" font-family="Arial, sans-serif" font-size="11" fill="${p.soft}" opacity="0.8">21,000,000 CAP</text>`);
+      const eraNow = 4 + Math.floor(rng() * 2), dotX = left + ((eraNow + 0.5) / total) * W; let s = 0; for (let i = 0; i < eraNow; i++) s += (50 / Math.pow(2, i)) * 210000; s += (50 / Math.pow(2, eraNow)) * 210000 * 0.5; const dotY = bottom - (s / 21000000) * H;
+      out.push(`<circle cx="${dotX.toFixed(1)}" cy="${dotY.toFixed(1)}" r="18" fill="${p.ink}" opacity="0.12"/><circle cx="${dotX.toFixed(1)}" cy="${dotY.toFixed(1)}" r="6" fill="${p.ink}" opacity="0.95"/><circle cx="${dotX.toFixed(1)}" cy="${dotY.toFixed(1)}" r="3" fill="${p.text}"/>`);
     } else {
       const nodes = [];
       for (let i = 0; i < 44; i++) nodes.push({ x: 40 + rng() * 720, y: 40 + rng() * 640, r: 2 + rng() * 4 });
-      for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
-        const a = nodes[i], b = nodes[j], dist = Math.hypot(a.x - b.x, a.y - b.y);
-        if (dist < 145) out.push(`<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${dist < 90 ? p.ink : p.line}" stroke-width="1" opacity="${(0.15 + (145 - dist) / 400).toFixed(2)}"/>`);
-      }
-      for (const n of nodes) {
-        const accent = n.r > 4.6;
-        out.push(`<circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${n.r.toFixed(1)}" fill="${accent ? p.ink : p.soft}" opacity="${accent ? 0.95 : 0.55}"/>`);
-        if (accent) out.push(`<circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${(n.r * 3).toFixed(1)}" fill="none" stroke="${p.ink}" stroke-width="1" opacity="0.35"/>`);
-      }
+      for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) { const a = nodes[i], b = nodes[j], dist = Math.hypot(a.x - b.x, a.y - b.y); if (dist < 145) out.push(`<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${dist < 90 ? p.ink : p.line}" stroke-width="1" opacity="${(0.15 + (145 - dist) / 400).toFixed(2)}"/>`); }
+      for (const n of nodes) { const accent = n.r > 4.6; out.push(`<circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${n.r.toFixed(1)}" fill="${accent ? p.ink : p.soft}" opacity="${accent ? 0.95 : 0.55}"/>`); if (accent) out.push(`<circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${(n.r * 3).toFixed(1)}" fill="none" stroke="${p.ink}" stroke-width="1" opacity="0.35"/>`); }
     }
     return out.join('\n');
   }
   function renderSvg(raw, opts = {}) {
-    const d = normalizeDesign(raw), p = PALETTES[d.palette], id = proofId(d);
+    const d = normalizeDesign(raw), p = PALETTES[d.palette], id = proofId(d), rarity = rarityFromId(id);
     const paid = Boolean(opts.paid), paidSats = Number(opts.paidSats) || d.sats;
     const rng = makeRng(`${d.seed}|${d.handle}|${d.message}|${d.pattern}|${d.palette}|${d.sats}`);
     const satsLabel = paidSats.toLocaleString('en-US');
@@ -130,10 +152,11 @@
     <text x="400" y="664" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" letter-spacing="1" fill="${p.soft}">${escapeXml(d.message)}</text>
     <line x1="60" y1="706" x2="740" y2="706" stroke="${p.line}" stroke-width="1.5"/>
     <text x="60" y="740" font-family="Courier New, monospace" font-size="13" letter-spacing="1" fill="${p.soft}">PROOF ${escapeXml(id)}</text>
+    <text x="400" y="740" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="3" fill="${p.ink}" opacity="0.85">${escapeXml(rarity.name)}</text>
     <text x="740" y="740" text-anchor="end" font-family="Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="3" fill="${p.ink}">SATFORGE</text>
     ${stamp}
   </g>
 </svg>`;
   }
-  global.SatForgeArt = { PALETTES, PATTERNS, normalizeDesign, proofId, renderSvg };
+  global.SatForgeArt = { PALETTES, PATTERNS, normalizeDesign, proofId, rarityFromId, renderSvg };
 })(window);

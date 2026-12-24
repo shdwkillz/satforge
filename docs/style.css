@@ -164,17 +164,6 @@ code {
 .chip:hover { color: var(--text); border-color: #4a3d2f; }
 .chip.active { background: rgba(247, 147, 26, 0.16); color: var(--orange-soft); border-color: var(--orange); }
 
-.wallet-box {
-  background: rgba(247, 147, 26, 0.05);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 14px;
-  display: flex; flex-direction: column; gap: 8px;
-}
-.wallet-box small { color: var(--muted); font-size: 11px; line-height: 1.5; }
-.wallet-box a, .hint a, .footer a { color: var(--orange); text-decoration: none; }
-.wallet-box a:hover, .hint a:hover, .footer a:hover { text-decoration: underline; }
-
 .price-box {
   display: flex; align-items: center; justify-content: space-between;
   background: rgba(247, 147, 26, 0.07); border: 1px solid rgba(247, 147, 26, 0.25);
@@ -303,3 +292,26 @@ td.sats { color: var(--orange); font-weight: 800; }
   .preview-side { position: static; }
   .topbar { flex-wrap: wrap; }
 }
+
+.gallery-card { margin-top: 22px; }
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+}
+.gallery-item {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0b0908;
+  text-decoration: none;
+  color: inherit;
+  transition: transform .15s, border-color .15s;
+}
+.gallery-item:hover { transform: translateY(-3px); border-color: var(--orange); }
+.gallery-item img { width: 100%; aspect-ratio: 1; display: block; background: #0b0908; }
+.gallery-meta { padding: 10px 12px; }
+.gallery-meta strong { display: block; font-size: 13px; color: var(--text); margin-bottom: 2px; }
+.gallery-meta span { font-size: 11px; color: var(--muted); }
+.action-row a.btn { text-decoration: none; display: inline-flex; align-items: center; }

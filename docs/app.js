@@ -141,23 +141,29 @@
       $('modal-qr').innerHTML = '<div class="loading" style="color:#666">Generating…</div>';
       setStatus('Waiting for payment…');
 
+      const open = $('modal-open');
       if (!addr) {
         $('modal-subtitle').textContent = 'Demo invoice — simulate payment to unlock your card.';
         $('modal-invoice').value = `lnbc${priceSats}ndemo1satforge...DEMO-INVOICE-NOT-PAYABLE`;
         renderQr($('modal-invoice').value);
+        open.style.display = 'none';
       } else {
         $('modal-subtitle').textContent = `Paying ${escapeHtml(addr)} via Lightning Address.`;
         try {
           const bolt11 = await resolveLightningAddress(addr, priceSats * 1000);
           $('modal-invoice').value = bolt11;
           renderQr(bolt11);
-          setStatus('Invoice ready. Or open in your wallet: ');
+          open.href = 'lightning:' + bolt11;
+          open.style.display = 'inline-flex';
+          setStatus('Invoice ready. Scan the QR or open your wallet.');
         } catch (err) {
           // Even when CORS blocks fetching the invoice, the lightning: URI works in any wallet.
-          const uri = `lightning:${addr}?amount=${priceSats}`;
+          const uri = `lightning:${addr}`;
           renderQr(uri);
           $('modal-invoice').value = uri;
-          setStatus(`Could not auto-fetch invoice (${err.message}). Scan this lightning: link with your wallet instead.`, 'bad');
+          open.href = uri;
+          open.style.display = 'inline-flex';
+          setStatus(`Could not auto-fetch invoice (${err.message}). Use the lightning: link with your wallet.`, 'bad');
         }
       }
       btn.disabled = false;
