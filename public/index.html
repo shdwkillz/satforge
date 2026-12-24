@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SatForge — Mint Proof-of-Stack cards with Lightning</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="glow-top" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">₿</span>
+      <div>
+        <strong id="site-title">SatForge</strong>
+        <small>proof-of-stack studio</small>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Sections">
+      <button class="tab active" data-tab="mint">Mint</button>
+      <button class="tab" data-tab="tip">Tip Jar</button>
+      <button class="tab" data-tab="ledger">Ledger</button>
+    </nav>
+    <div class="topbar-right">
+      <span id="mode-pill" class="pill demo">DEMO</span>
+      <span class="earned-chip" title="Real sats earned">⚡ <strong id="earned-total">0</strong> sats</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- MINT TAB -->
+    <section id="tab-mint" class="tab-panel active">
+      <div class="hero">
+        <h1>Turn <span class="orange" id="hero-price">21 sats</span> into<br>proof you can hold.</h1>
+        <p>Design a deterministic Proof-of-Stack card, pay over the Lightning Network, and unlock the watermark-free SVG + PNG. Every mint lands directly in your own wallet.</p>
+      </div>
+
+      <div class="studio">
+        <div class="controls card">
+          <div class="card-head">
+            <h2>1. Design your card</h2>
+            <span class="muted">Deterministic from your seed</span>
+          </div>
+
+          <label class="field">
+            <span>Handle</span>
+            <input id="handle" type="text" maxlength="24" value="SATOSHI" placeholder="your handle">
+          </label>
+
+          <label class="field">
+            <span>Message</span>
+            <input id="message" type="text" maxlength="56" value="STACKING SATS" placeholder="a short motto">
+          </label>
+
+          <div class="field">
+            <span>Palette</span>
+            <div id="palette-picker" class="swatches"></div>
+          </div>
+
+          <div class="field">
+            <span>Pattern</span>
+            <div id="pattern-picker" class="chips"></div>
+          </div>
+
+          <div class="field inline-field">
+            <div>
+              <span>Seed</span>
+              <input id="seed" type="text" maxlength="40" value="genesis" placeholder="seed phrase">
+            </div>
+            <button id="randomize" class="btn ghost" type="button" title="New random seed">🎲 Shuffle</button>
+          </div>
+
+          <div class="price-box">
+            <div>
+              <small>Mint price (set by server)</small>
+              <strong><span id="mint-price">21</span> sats</strong>
+            </div>
+            <span class="bolt">⚡ Lightning only</span>
+          </div>
+
+          <button id="mint-btn" class="btn primary big" type="button">
+            Mint card for <span id="cta-price">21</span> sats ⚡
+          </button>
+          <p id="mint-error" class="error-msg" hidden></p>
+        </div>
+
+        <div class="preview-side">
+          <div class="card preview-card">
+            <div class="card-head">
+              <h2>Live preview</h2>
+              <span id="proof-code" class="mono muted">PROOF —</span>
+            </div>
+            <div id="preview" class="preview-frame" aria-live="polite">
+              <div class="loading">Rendering card…</div>
+            </div>
+            <div id="unlocked-actions" class="unlocked-actions" hidden>
+              <div class="unlocked-banner">✅ Payment received — full resolution unlocked</div>
+              <div class="action-row">
+                <button id="dl-svg" class="btn primary" type="button">Download SVG</button>
+                <button id="dl-png" class="btn ghost" type="button">Download PNG</button>
+                <button id="copy-receipt" class="btn ghost" type="button">Copy share link</button>
+              </div>
+            </div>
+          </div>
+          <p class="hint">No fake hashing here. Real sats arrive via Lightning invoices settled to your own LNbits wallet.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TIP JAR TAB -->
+    <section id="tab-tip" class="tab-panel">
+      <div class="hero compact">
+        <h1>Tip the <span class="orange">stacker</span>.</h1>
+        <p>Shipped something useful, or just feel like spreading sats? Generate a Lightning invoice — 100% goes to the wallet configured in <code>data/config.json</code>.</p>
+      </div>
+      <div class="tip-layout">
+        <div class="card controls">
+          <div class="card-head"><h2>Choose an amount</h2><span class="muted">sats</span></div>
+          <div id="tip-presets" class="tip-presets"></div>
+          <label class="field">
+            <span>Custom amount (sats)</span>
+            <input id="tip-custom" type="number" min="1" max="1000000" value="210" placeholder="e.g. 210">
+          </label>
+          <button id="tip-btn" class="btn primary big" type="button">Generate tip invoice ⚡</button>
+          <p id="tip-error" class="error-msg" hidden></p>
+        </div>
+        <div id="tip-qr-panel" class="card qr-panel" hidden>
+          <div class="card-head"><h2>Lightning invoice</h2><span id="tip-amount-label" class="orange mono"></span></div>
+          <div id="tip-qr" class="qr-box"></div>
+          <p id="tip-mode-note" class="muted small"></p>
+          <div class="action-row">
+            <button id="tip-copy" class="btn ghost" type="button">Copy invoice</button>
+            <button id="tip-check" class="btn primary" type="button">Check payment</button>
+          </div>
+          <div id="tip-status" class="status-line"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEDGER TAB -->
+    <section id="tab-ledger" class="tab-panel">
+      <div class="hero compact">
+        <h1>Every sat <span class="orange">accounted for</span>.</h1>
+        <p>Live ledger of real Lightning settlements. Demo entries are marked and excluded from totals.</p>
+      </div>
+      <div class="stats-row">
+        <div class="stat card"><small>Total earned</small><strong><span id="stat-total">0</span> <em>sats</em></strong></div>
+        <div class="stat card"><small>Cards minted</small><strong id="stat-mints">0</strong></div>
+        <div class="stat card"><small>Tips received</small><strong id="stat-tips">0</strong></div>
+        <div class="stat card"><small>Invoice value</small><strong id="stat-mint-sats">0 <em>sats</em></strong></div>
+      </div>
+      <div class="card table-card">
+        <div class="card-head">
+          <h2>Recent settlements</h2>
+          <button id="export-csv" class="btn ghost" type="button">Export CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Type</th><th>Label</th><th>Sats</th><th>Mode</th></tr></thead>
+            <tbody id="ledger-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card explainer">
+        <h2>How this actually earns bitcoin</h2>
+        <ul>
+          <li><strong>Lightning micro-commerce:</strong> visitors pay the mint price for a custom card; LNbits settles the invoice into your own wallet.</li>
+          <li><strong>Tip jar:</strong> share the page and let people send any amount of sats.</li>
+          <li><strong>Go live in 2 minutes:</strong> create a free wallet at <a href="https://legend.lnbits.com" target="_blank" rel="noopener">legend.lnbits.com</a>, then run <code>node setup.js</code>.</li>
+          <li><strong>Reality check:</strong> a JavaScript loop hashing random strings (like a "CPU BTC miner") cannot mine Bitcoin — the network needs ASIC-level SHA-256 hashrate. This app earns real sats from real payments instead.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- PAYMENT MODAL -->
+  <div id="modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="1"></div>
+    <div class="modal-body card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button id="modal-close" class="modal-x" type="button" aria-label="Close">×</button>
+      <h2 id="modal-title">Pay <span id="modal-sats" class="orange">21 sats</span></h2>
+      <p id="modal-subtitle" class="muted">Scan with any Lightning wallet to unlock your card.</p>
+      <div id="modal-qr" class="qr-box"></div>
+      <div class="invoice-row">
+        <input id="modal-invoice" type="text" readonly aria-label="BOLT11 invoice">
+        <button id="modal-copy" class="btn ghost" type="button">Copy</button>
+      </div>
+      <div id="demo-banner" class="demo-banner" hidden>
+        <span>DEMO MODE — this invoice is not payable.</span>
+        <button id="demo-pay" class="btn primary" type="button">Simulate payment ⚡</button>
+      </div>
+      <div class="modal-footer">
+        <span id="modal-status" class="status-line">Waiting for payment…</span>
+        <span id="modal-timer" class="mono muted"></span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <span>SatForge · zero dependencies · your keys, your wallet</span>
+    <span>Built for the orange pill 🟠</span>
+  </footer>
+
+  <script src="/qrcode.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

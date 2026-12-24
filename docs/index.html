@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SatForge — Open-source Proof-of-Stack card studio ⚡</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="glow-top" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">₿</span>
+      <div><strong>SatForge</strong><small>proof-of-stack studio</small></div>
+    </div>
+    <div class="topbar-right">
+      <span id="mode-pill" class="pill demo">DEMO</span>
+      <a class="btn ghost" href="https://github.com/shdwkillz/satforge" target="_blank" rel="noopener">★ Open source</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero">
+      <h1>Turn <span class="orange" id="hero-price">21 sats</span> into<br>proof you can hold.</h1>
+      <p>Design a deterministic Proof-of-Stack card, pay over Lightning via your own Lightning Address or LNbits wallet, and take home the watermark-free SVG + PNG. Runs entirely in your browser — no server, no middleman, 100% open source.</p>
+    </div>
+
+    <div class="studio">
+      <div class="controls card">
+        <div class="card-head"><h2>Design your card</h2><span class="muted">Deterministic from your seed</span></div>
+
+        <label class="field"><span>Handle</span><input id="handle" type="text" maxlength="24" value="SATOSHI"></label>
+        <label class="field"><span>Message</span><input id="message" type="text" maxlength="56" value="STACKING SATS"></label>
+        <div class="field"><span>Palette</span><div id="palette-picker" class="swatches"></div></div>
+        <div class="field"><span>Pattern</span><div id="pattern-picker" class="chips"></div></div>
+        <div class="field inline-field">
+          <div><span>Seed</span><input id="seed" type="text" maxlength="40" value="genesis"></div>
+          <button id="randomize" class="btn ghost" type="button">🎲 Shuffle</button>
+        </div>
+
+        <div class="wallet-box">
+          <label class="field"><span>Your Lightning Address (optional)</span>
+            <input id="ln-address" type="text" placeholder="you@getalby.com" autocomplete="off">
+          </label>
+          <small>Set it once to collect real sats with zero backend. Saved only in this browser, or share <code>?ln=you@getalby.com</code>.</small>
+        </div>
+
+        <button id="mint-btn" class="btn primary big" type="button">Mint card for <span id="cta-price">21</span> sats ⚡</button>
+        <p id="mint-error" class="error-msg" hidden></p>
+        <p class="hint">Or just <a id="tip-link" href="lightning:you@getalby.com">send a tip ⚡</a> — open-source MIT licensed.</p>
+      </div>
+
+      <div class="preview-side">
+        <div class="card preview-card">
+          <div class="card-head"><h2>Live preview</h2><span id="proof-code" class="mono muted">PROOF —</span></div>
+          <div id="preview" class="preview-frame"></div>
+          <div id="unlocked-actions" class="unlocked-actions" hidden>
+            <div class="unlocked-banner">✅ Payment confirmed — full resolution unlocked</div>
+            <div class="action-row">
+              <button id="dl-svg" class="btn primary" type="button">Download SVG</button>
+              <button id="dl-png" class="btn ghost" type="button">Download PNG</button>
+            </div>
+          </div>
+        </div>
+        <p class="hint">Want the full Node.js server with real-time invoice verification, LNbits integration, tip jar and sats ledger? Grab the repo on GitHub.</p>
+      </div>
+    </div>
+  </main>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="1"></div>
+    <div class="modal-body card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button id="modal-close" class="modal-x" type="button" aria-label="Close">×</button>
+      <h2 id="modal-title">Pay <span class="orange" id="modal-sats">21 sats</span></h2>
+      <p id="modal-subtitle" class="muted">Scan with any Lightning wallet.</p>
+      <div id="modal-qr" class="qr-box"></div>
+      <div class="invoice-row">
+        <input id="modal-invoice" type="text" readonly aria-label="BOLT11 invoice">
+        <button id="modal-copy" class="btn ghost" type="button">Copy</button>
+      </div>
+      <div id="demo-banner" class="demo-banner" hidden>
+        <span>DEMO MODE — no Lightning Address configured. Set one on the left to receive real sats.</span>
+        <button id="demo-pay" class="btn primary" type="button">Simulate payment ⚡</button>
+      </div>
+      <div class="modal-footer">
+        <span id="modal-status" class="status-line"></span>
+        <button id="confirm-paid" class="btn primary" type="button" hidden>I've paid → unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <span>SatForge · MIT licensed · runs 100% in your browser</span>
+    <a href="https://github.com/shdwkillz/satforge" target="_blank" rel="noopener">github.com/shdwkillz/satforge</a>
+  </footer>
+
+  <script src="qrcode.js"></script>
+  <script src="art.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
