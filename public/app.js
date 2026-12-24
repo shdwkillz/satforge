@@ -296,6 +296,8 @@
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
     document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
     if (name === 'ledger') refreshLedger();
+    if (name === 'tcg' && window.SatForgeTcg) window.SatForgeTcg.refresh();
+    if (window.SatForgeI18n) window.SatForgeI18n.apply();
   }
 
   async function init() {

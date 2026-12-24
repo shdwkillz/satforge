@@ -113,7 +113,15 @@
     a.download = `satforge-${A.proofId(A.normalizeDesign(state.design))}.png`; a.click();
   }
 
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
+    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
+    if (window.SatForgeTcg) window.SatForgeTcg.refresh();
+    if (window.SatForgeI18n) window.SatForgeI18n.apply();
+  }
+
   function init() {
+    document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => switchTab(t.dataset.tab)));
     $('hero-price').textContent = `${priceSats} sats`;
     $('cta-price').textContent = priceSats;
     $('ln-address').value = state.address;

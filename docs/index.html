@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SatForge — Open-source Proof-of-Stack card studio ⚡</title>
+  <title>SatForge — Proof-of-Stack &amp; Bitcoin TCG ⚡</title>
+  <meta name="description" content="Mint Proof-of-Stack cards, forge Bitcoin-anchored TCG collectibles, trade and battle worldwide peer-to-peer with self-custody Lightning settlement. 100% browser-only, MIT licensed.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -15,58 +16,139 @@
       <span class="brand-mark">₿</span>
       <div><strong>SatForge</strong><small>proof-of-stack studio</small></div>
     </div>
+    <nav class="tabs" aria-label="Sections">
+      <button class="tab active" data-tab="mint" data-i18n="tab_mint">Mint</button>
+      <button class="tab" data-tab="tcg" data-i18n="tab_tcg">TCG Arena</button>
+    </nav>
     <div class="topbar-right">
+      <select id="lang-select" class="lang-select" aria-label="Language"></select>
       <span id="mode-pill" class="pill demo">DEMO</span>
       <a class="btn ghost" href="https://github.com/shdwkillz/satforge" target="_blank" rel="noopener">★ Open source</a>
     </div>
   </header>
 
   <main>
-    <div class="hero">
-      <h1>Turn <span class="orange" id="hero-price">21 sats</span> into<br>proof you can hold.</h1>
-      <p>Design a deterministic Proof-of-Stack card, pay over Lightning via your own Lightning Address or LNbits wallet, and take home the watermark-free SVG + PNG. Runs entirely in your browser — no server, no middleman, 100% open source.</p>
-    </div>
-
-    <div class="studio">
-      <div class="controls card">
-        <div class="card-head"><h2>Design your card</h2><span class="muted">Deterministic from your seed</span></div>
-
-        <label class="field"><span>Handle</span><input id="handle" type="text" maxlength="24" value="SATOSHI"></label>
-        <label class="field"><span>Message</span><input id="message" type="text" maxlength="56" value="STACKING SATS"></label>
-        <div class="field"><span>Palette</span><div id="palette-picker" class="swatches"></div></div>
-        <div class="field"><span>Pattern</span><div id="pattern-picker" class="chips"></div></div>
-        <div class="field inline-field">
-          <div><span>Seed</span><input id="seed" type="text" maxlength="40" value="genesis"></div>
-          <button id="randomize" class="btn ghost" type="button">🎲 Shuffle</button>
-        </div>
-
-        <div class="wallet-box">
-          <label class="field"><span>Your Lightning Address (optional)</span>
-            <input id="ln-address" type="text" placeholder="you@getalby.com" autocomplete="off">
-          </label>
-          <small>Set it once to collect real sats with zero backend. Saved only in this browser, or share <code>?ln=you@getalby.com</code>.</small>
-        </div>
-
-        <button id="mint-btn" class="btn primary big" type="button">Mint card for <span id="cta-price">21</span> sats ⚡</button>
-        <p id="mint-error" class="error-msg" hidden></p>
-        <p class="hint">Or just <a id="tip-link" href="lightning:you@getalby.com">send a tip ⚡</a> — open-source MIT licensed.</p>
+    <!-- MINT TAB -->
+    <section id="tab-mint" class="tab-panel active">
+      <div class="hero">
+        <h1 data-i18n="hero_h1">Mint a Proof-of-Stack card with real sats</h1>
+        <p>Design a deterministic Proof-of-Stack card, pay over Lightning via your own Lightning Address, and take home the watermark-free SVG + PNG. Runs entirely in your browser — no server, no middleman, 100% open source.</p>
       </div>
 
-      <div class="preview-side">
-        <div class="card preview-card">
-          <div class="card-head"><h2>Live preview</h2><span id="proof-code" class="mono muted">PROOF —</span></div>
-          <div id="preview" class="preview-frame"></div>
-          <div id="unlocked-actions" class="unlocked-actions" hidden>
-            <div class="unlocked-banner">✅ Payment confirmed — full resolution unlocked</div>
+      <div class="studio">
+        <div class="controls card">
+          <div class="card-head"><h2>Design your card</h2><span class="muted">Deterministic from your seed</span></div>
+
+          <label class="field"><span>Handle</span><input id="handle" type="text" maxlength="24" value="SATOSHI"></label>
+          <label class="field"><span>Message</span><input id="message" type="text" maxlength="56" value="STACKING SATS"></label>
+          <div class="field"><span>Palette</span><div id="palette-picker" class="swatches"></div></div>
+          <div class="field"><span>Pattern</span><div id="pattern-picker" class="chips"></div></div>
+          <div class="field inline-field">
+            <div><span>Seed</span><input id="seed" type="text" maxlength="40" value="genesis"></div>
+            <button id="randomize" class="btn ghost" type="button">🎲 Shuffle</button>
+          </div>
+
+          <div class="wallet-box">
+            <label class="field"><span>Your Lightning Address (optional)</span>
+              <input id="ln-address" type="text" placeholder="you@getalby.com" autocomplete="off">
+            </label>
+            <small>Set it once to collect real sats with zero backend. Saved only in this browser, or share <code>?ln=you@getalby.com</code>.</small>
+          </div>
+
+          <button id="mint-btn" class="btn primary big" type="button">Mint card for <span id="cta-price">21</span> sats ⚡</button>
+          <p id="mint-error" class="error-msg" hidden></p>
+          <p class="hint">Or just <a id="tip-link" href="lightning:you@getalby.com">send a tip ⚡</a> — open-source MIT licensed.</p>
+        </div>
+
+        <div class="preview-side">
+          <div class="card preview-card">
+            <div class="card-head"><h2>Live preview</h2><span id="proof-code" class="mono muted">PROOF —</span></div>
+            <div id="preview" class="preview-frame"></div>
+            <div id="unlocked-actions" class="unlocked-actions" hidden>
+              <div class="unlocked-banner">✅ Payment confirmed — full resolution unlocked</div>
+              <div class="action-row">
+                <button id="dl-svg" class="btn primary" type="button">Download SVG</button>
+                <button id="dl-png" class="btn ghost" type="button">Download PNG</button>
+              </div>
+            </div>
+          </div>
+          <p class="hint">Want the full Node.js server with real-time invoice verification, LNbits integration, global TCG market, tip jar and sats ledger? Grab the repo on GitHub.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TCG TAB -->
+    <section id="tab-tcg" class="tab-panel">
+      <div class="hero compact">
+        <h1>Collect. Trade. <span class="orange">Battle.</span></h1>
+        <p>Upload your own art and forge a Bitcoin-anchored TCG card. Stats and rarity come from the SHA-256 of your image, timestamped against a real Bitcoin mainnet block. Trade and wager worldwide, peer-to-peer, in any language — funds go directly between Lightning wallets, never through a platform. Cards live in your browser's self-custody wallet and travel as hash-verified share codes.</p>
+      </div>
+
+      <div class="tcg-layout">
+        <div class="card controls">
+          <div class="card-head"><h2 data-i18n="forge_title">Forge a TCG card</h2><span class="muted" data-i18n="forge_sub">image → SHA-256 → Bitcoin anchor</span></div>
+          <label class="field"><span data-i18n="tcg_name">Card name</span><input id="tcg-name" type="text" maxlength="28" placeholder="e.g. Lightning Ronin"></label>
+          <label class="field"><span data-i18n="tcg_owner">Owner / handle</span><input id="tcg-owner" type="text" maxlength="24" placeholder="your handle"></label>
+          <label class="field"><span data-i18n="tcg_lore">Lore (any language)</span><textarea id="tcg-lore" maxlength="140" rows="3" placeholder="Describe your card in any language…"></textarea></label>
+          <div class="field-row">
+            <label class="field"><span data-i18n="tcg_element">Element</span>
+              <select id="tcg-element">
+                <option value="bitcoin">Bitcoin</option><option value="lightning">Lightning</option><option value="fire">Fire</option><option value="water">Water</option><option value="earth">Earth</option><option value="wind">Wind</option><option value="void">Void</option>
+              </select>
+            </label>
+            <label class="field"><span data-i18n="tcg_lang">Language</span><input id="tcg-lang" type="text" maxlength="8" value="en" placeholder="en / es / ja ..."></label>
+          </div>
+          <label class="field"><span data-i18n="tcg_image">Card image (PNG/JPG/WEBP, max 450KB)</span><input id="tcg-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+          <div id="tcg-preview" class="tcg-upload-preview"><span class="muted">No image selected</span></div>
+          <div class="field-row">
+            <label class="field"><span data-i18n="tcg_price">Ask price (sats, P2P)</span><input id="tcg-price" type="number" min="0" max="21000000" value="210"></label>
+            <label class="field"><span data-i18n="tcg_ln">Your Lightning Address</span><input id="tcg-ln" type="text" maxlength="120" placeholder="you@getalby.com"></label>
+          </div>
+          <button id="tcg-create" class="btn primary big" type="button">Forge card ⚡</button>
+          <p id="tcg-error" class="error-msg" hidden></p>
+          <p class="hint" data-i18n="lightning_hint">No keys held by SatForge. Payments go directly to the seller's Lightning Address.</p>
+
+          <div class="wallet-box" style="margin-top:14px">
+            <strong data-i18n="wallet_title">Self-custody wallet</strong>
             <div class="action-row">
-              <button id="dl-svg" class="btn primary" type="button">Download SVG</button>
-              <button id="dl-png" class="btn ghost" type="button">Download PNG</button>
+              <button id="export-wallet" class="btn ghost small-btn" type="button">Export cards</button>
+              <button id="import-wallet" class="btn ghost small-btn" type="button">Import file</button>
+              <input id="import-file" type="file" accept=".json,application/json" hidden>
+            </div>
+            <div class="action-row">
+              <input id="import-code" type="text" placeholder="Paste SFTCG1: share code…" style="flex:1">
+              <button id="import-code-btn" class="btn ghost small-btn" type="button">Import code</button>
             </div>
           </div>
         </div>
-        <p class="hint">Want the full Node.js server with real-time invoice verification, LNbits integration, tip jar and sats ledger? Grab the repo on GitHub.</p>
+
+        <div class="card">
+          <div class="card-head"><h2 data-i18n="arena_title">Battle Arena</h2><span class="muted" data-i18n="arena_sub">hash-seeded · P2P wagers</span></div>
+          <div class="field-row">
+            <label class="field"><span>Card A</span><select id="battle-a"></select></label>
+            <label class="field"><span>Card B</span><select id="battle-b"></select></label>
+          </div>
+          <div class="field-row">
+            <label class="field"><span>Wager per player (sats, 0 = friendly)</span><input id="battle-stake" type="number" min="0" max="1000000" value="0"></label>
+            <label class="field"><span>Opponent Lightning Address</span><input id="battle-opp-ln" type="text" maxlength="120" placeholder="opponent@wallet.com"></label>
+          </div>
+          <button id="battle-btn" class="btn ghost" type="button">Battle!</button>
+          <div id="battle-result" class="battle-result"></div>
+          <div class="card-head" style="margin-top:18px"><h2 data-i18n="trade_title">Peer-to-peer trades</h2><span class="muted">swap cards · no intermediary</span></div>
+          <div class="field-row">
+            <label class="field"><span>My card</span><select id="trade-mine"></select></label>
+            <label class="field"><span>Their card</span><select id="trade-theirs"></select></label>
+          </div>
+          <button id="trade-offer-btn" class="btn ghost" type="button">Send trade offer</button>
+          <div id="offers-list" class="offers-list"></div>
+        </div>
       </div>
-    </div>
+
+      <div class="card gallery-card">
+        <div class="card-head"><h2 data-i18n="market_title">Your self-custody card wallet</h2><span class="muted" data-i18n="market_sub">Bitcoin-anchored · Lightning-settled · P2P</span></div>
+        <div id="tcg-cards" class="tcg-grid"></div>
+      </div>
+    </section>
   </main>
 
   <div id="modal" class="modal" hidden>
@@ -94,13 +176,37 @@
     </div>
   </div>
 
+  <div id="pay-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="1"></div>
+    <div class="modal-body card" role="dialog" aria-modal="true" aria-labelledby="pay-title">
+      <button id="pay-close" class="modal-x" type="button" aria-label="Close">×</button>
+      <h2 id="pay-title">Buy card ⚡</h2>
+      <p id="pay-sub" class="muted"></p>
+      <div id="pay-qr" class="qr-box"></div>
+      <div class="invoice-row">
+        <input id="pay-invoice" type="text" readonly aria-label="BOLT11 invoice">
+        <button id="pay-copy" class="btn ghost" type="button">Copy</button>
+        <a id="pay-uri" class="btn ghost" href="#" target="_blank" rel="noopener">Open wallet</a>
+      </div>
+      <p id="pay-status" class="status-line"></p>
+      <div id="pay-hint" class="hint" hidden>On this static site, payment hashing is verified locally by each peer. Use the full Node app to record payment proofs on the global card market.</div>
+      <div class="pay-proof" id="pay-proof" hidden>
+        <label class="field"><span>Payment hash (optional — record proof on card)</span><input id="pay-hash" type="text" placeholder="64-hex payment_hash from your wallet"></label>
+        <button id="pay-settle" class="btn primary" type="button">Record payment proof</button>
+      </div>
+    </div>
+  </div>
+
   <footer class="footer">
     <span>SatForge · MIT licensed · runs 100% in your browser</span>
     <a href="https://github.com/shdwkillz/satforge" target="_blank" rel="noopener">github.com/shdwkillz/satforge</a>
   </footer>
 
+  <script>window.SATFORGE_STATIC = true;</script>
   <script src="qrcode.js"></script>
   <script src="art.js"></script>
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
+  <script src="tcg.js"></script>
 </body>
 </html>

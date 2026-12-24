@@ -8,6 +8,8 @@ A zero-dependency Bitcoin sidekick that **actually earns sats over the Lightning
 
 Visitors design a deterministic **Proof-of-Stack card** (generative SVG art with handle, motto, palette, pattern, and seed), pay a Lightning invoice, and unlock watermark-free SVG + PNG downloads. There's also a tip jar and a live sats ledger.
 
+Plus a full **Bitcoin TCG Arena**: upload your own artwork to forge a collectible trading card, trade peer-to-peer, and battle worldwide in any of 12 languages. Card stats and rarity derive deterministically from the SHA-256 of your image, timestamped against a real Bitcoin mainnet block hash. Ask prices and battle wagers settle directly between Lightning wallets via LNURL-pay / Lightning Address — **self-custody, zero platform escrow, zero keys held by SatForge**.
+
 No fake mining, no "send 0.001 BTC to get 1 BTC", no cloud service taking a cut. Invoices settle straight into your own wallet.
 
 ## Quick start
@@ -44,9 +46,10 @@ Environment variables also work (handy for hosting): `PORT`, `LNBITS_URL`, `LNBI
 | `lib/lnbits.js` | Tiny LNbits API client (create + check invoices) |
 | `lib/ledger.js` | Persistent sats ledger (`data/ledger.json`) + CSV export |
 | `lib/config.js` | Config with env overrides (`data/config.json`) |
+| `lib/tcg.js` | Bitcoin-anchored TCG engine (SHA-256 stats, rarity, trades, battles, settlement proofs, leaderboard) |
 | `setup.js` | Interactive wallet setup + `--check` / `--demo` |
-| `public/` | Full app UI (mint, tip jar, ledger, gallery) + vendored MIT QR generator |
-| `docs/` | Static GitHub Pages build (LNURL-pay Lightning Address flow, no backend) |
+| `public/` | Full app UI (mint, TCG Arena, tip jar, ledger, gallery), 12-language i18n, vendored MIT QR generator |
+| `docs/` | Static GitHub Pages build (LNURL-pay + browser-only self-custody TCG wallet, no backend) |
 
 ### API
 
@@ -57,6 +60,11 @@ Environment variables also work (handy for hosting): `PORT`, `LNBITS_URL`, `LNBI
 - `POST /api/invoice/:id/demo-pay` — simulate settlement (demo mode only)
 - `GET /api/receipt/:token` — unlocked paid SVG
 - `GET /api/ledger` / `GET /api/ledger.csv` — earnings + export
+- `GET/POST /api/tcg/cards` — global P2P card market (POST accepts a PNG/JPG/WEBP/GIF data URL, anchors to the current Bitcoin block)
+- `GET /api/tcg/cards/:id` / `POST /api/tcg/cards/:id/settle` — card lookup and Lightning payment_hash proof
+- `GET/POST /api/tcg/offers`, `POST /api/tcg/offers/:id/(accept|decline|cancel)` — peer-to-peer card swaps
+- `POST /api/tcg/battle`, `GET /api/tcg/battles` — deterministic battles with optional P2P sats wagers paid to the winner's Lightning Address
+- `GET /api/tcg/settlements`, `GET /api/tcg/leaderboard` — recorded Lightning sales and earnings rankings
 
 ## Static site (GitHub Pages / `docs/`)
 
@@ -65,9 +73,11 @@ Environment variables also work (handy for hosting): `PORT`, `LNBITS_URL`, `LNBI
 - Set your address in the field (saved locally) or share `?ln=you@getalby.com&price=21`.
 - The page resolves `https://domain/.well-known/lnurlp/user`, fetches a real BOLT11 invoice, shows a QR, and unlocks downloads once paid.
 - If CORS blocks invoice fetching, it falls back to a `lightning:` URI that any Lightning wallet can open.
+- Includes the browser-only **TCG Arena**: forge Bitcoin-anchored cards from uploaded images, keep them in a self-custody wallet (export/import JSON or `SFTCG1:` share codes), pay sellers directly via LNURL-pay, and battle with optional P2P wagers — all verified locally with Web Crypto SHA-256.
+- UI available in 12 languages (EN, ES, FR, DE, PT, JA, ZH, KO, RU, AR with RTL, HI, IT); card lore accepts any language.
 - Self-host by serving `docs/` with any static host (GitHub Pages, Netlify, Cloudflare Pages, etc.).
 
-For real-time payment verification, a tip jar, and a persistent sats ledger, run the full Node.js server from the repo root.
+For the shared global card market, real-time payment verification, trade offers, leaderboards, a tip jar, and a persistent sats ledger, run the full Node.js server from the repo root.
 
 ## Reality check on "earn bitcoin" apps
 

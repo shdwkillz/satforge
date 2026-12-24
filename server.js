@@ -10,6 +10,7 @@ const configLib = require('./lib/config');
 const art = require('./lib/art');
 const ledger = require('./lib/ledger');
 const lnbits = require('./lib/lnbits');
+const tcg = require('./lib/tcg');
 
 const cfg = configLib.load();
 configLib.ensureDataDir();
@@ -21,6 +22,8 @@ const STATIC_FILES = {
   '/index.html': { file: 'index.html', type: 'text/html; charset=utf-8' },
   '/style.css': { file: 'style.css', type: 'text/css; charset=utf-8' },
   '/app.js': { file: 'app.js', type: 'application/javascript; charset=utf-8' },
+  '/tcg.js': { file: 'tcg.js', type: 'application/javascript; charset=utf-8' },
+  '/i18n.js': { file: 'i18n.js', type: 'application/javascript; charset=utf-8' },
   '/qrcode.js': { file: 'qrcode.js', type: 'application/javascript; charset=utf-8' },
   '/favicon.svg': { file: 'favicon.svg', type: 'image/svg+xml' },
 };
@@ -276,6 +279,58 @@ async function handleApi(req, res, url) {
 
   if (req.method === 'GET' && p === '/api/gallery') {
     return sendJson(res, 200, { items: gallery() });
+  }
+
+  // --- TCG (self-custody, Bitcoin-anchored, Lightning-settled) ---
+  if (req.method === 'GET' && p === '/api/tcg/cards') {
+    return sendJson(res, 200, { items: tcg.listCards(80), anchor: await tcg.bitcoinTip() });
+  }
+  if (req.method === 'POST' && p === '/api/tcg/cards') {
+    if (!checkRateLimit(clientIp(req))) return sendJson(res, 429, { error: 'Too many requests. Try again in a minute.' });
+    let body; try { body = await readBody(req, 900000); } catch (err) { return sendJson(res, 400, { error: err.message }); }
+    try {
+      const card = await tcg.createCard(body || {});
+      return sendJson(res, 201, { card });
+    } catch (err) { return sendJson(res, 400, { error: err.message }); }
+  }
+  const matchTcgCard = p.match(/^\/api\/tcg\/cards\/([a-f0-9]{16})$/);
+  if (req.method === 'GET' && matchTcgCard) {
+    const card = tcg.getCard(matchTcgCard[1]);
+    if (!card) return sendJson(res, 404, { error: 'Card not found' });
+    return sendJson(res, 200, { card });
+  }
+  const matchSettle = p.match(/^\/api\/tcg\/cards\/([a-f0-9]{16})\/settle$/);
+  if (req.method === 'POST' && matchSettle) {
+    let body; try { body = await readBody(req); } catch (err) { return sendJson(res, 400, { error: err.message }); }
+    try { return sendJson(res, 200, { card: tcg.recordSettlement(matchSettle[1], body || {}) }); }
+    catch (err) { return sendJson(res, 400, { error: err.message }); }
+  }
+  if (req.method === 'GET' && p === '/api/tcg/settlements') {
+    return sendJson(res, 200, { items: tcg.listSettlements(60) });
+  }
+  if (req.method === 'GET' && p === '/api/tcg/leaderboard') {
+    return sendJson(res, 200, { items: tcg.leaderboard(20) });
+  }
+  if (req.method === 'GET' && p === '/api/tcg/offers') {
+    return sendJson(res, 200, { items: tcg.listOffers(80) });
+  }
+  if (req.method === 'POST' && p === '/api/tcg/offers') {
+    let body; try { body = await readBody(req); } catch (err) { return sendJson(res, 400, { error: err.message }); }
+    try { return sendJson(res, 201, { offer: tcg.createOffer(body||{}) }); }
+    catch (err) { return sendJson(res, 400, { error: err.message }); }
+  }
+  const matchOffer = p.match(/^\/api\/tcg\/offers\/([a-f0-9]{16})\/(accept|decline|cancel)$/);
+  if (req.method === 'POST' && matchOffer) {
+    try { return sendJson(res, 200, { offer: tcg.actOnOffer(matchOffer[1], matchOffer[2]) }); }
+    catch (err) { return sendJson(res, 400, { error: err.message }); }
+  }
+  if (req.method === 'POST' && p === '/api/tcg/battle') {
+    let body; try { body = await readBody(req); } catch (err) { return sendJson(res, 400, { error: err.message }); }
+    try { return sendJson(res, 201, { result: tcg.battle(body||{}) }); }
+    catch (err) { return sendJson(res, 400, { error: err.message }); }
+  }
+  if (req.method === 'GET' && p === '/api/tcg/battles') {
+    return sendJson(res, 200, { items: tcg.listBattles(40) });
   }
 
   if (req.method === 'GET' && p === '/api/preview') {

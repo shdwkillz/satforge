@@ -315,3 +315,43 @@ td.sats { color: var(--orange); font-weight: 800; }
 .gallery-meta strong { display: block; font-size: 13px; color: var(--text); margin-bottom: 2px; }
 .gallery-meta span { font-size: 11px; color: var(--muted); }
 .action-row a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+
+/* TCG */
+.tcg-layout { display:grid; grid-template-columns: minmax(320px, 460px) 1fr; gap:26px; align-items:start; }
+.field-row { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+.field textarea, .field select { width:100%; padding:11px 13px; background:var(--panel-2); border:1px solid var(--line); border-radius:10px; color:var(--text); font-size:14px; }
+.field textarea { resize:vertical; min-height:72px; }
+.tcg-upload-preview { min-height:180px; border:1px dashed var(--line); border-radius:12px; display:grid; place-items:center; background:#0d0b09; overflow:hidden; }
+.tcg-upload-preview img { width:100%; max-height:320px; object-fit:contain; display:block; }
+.tcg-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap:16px; }
+.tcg-card { border:1px solid var(--line); border-radius:14px; overflow:hidden; background:#100e0c; }
+.tcg-card img { width:100%; aspect-ratio: 4/5; object-fit:cover; display:block; background:#090808; }
+.tcg-card-body { padding:12px; }
+.tcg-card-top { display:flex; justify-content:space-between; gap:8px; align-items:center; margin-bottom:6px; }
+.rarity { font-size:10px; font-weight:800; padding:3px 8px; border-radius:999px; border:1px solid var(--line); }
+.r-common{color:#c9c2ba}.r-uncommon{color:#7dd3fc}.r-rare{color:#a78bfa}.r-epic{color:#fb7185}.r-legendary{color:#fbbf24}.r-mythic{color:#f7931a}
+.stats-grid { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+.stats-grid span { font-size:10px; padding:4px 7px; border-radius:8px; background:#1a1714; border:1px solid #2a2520; color:var(--orange-soft); }
+.tcg-card-foot { display:flex; justify-content:space-between; gap:8px; align-items:center; font-size:12px; }
+.small-btn { padding:6px 10px; font-size:12px; }
+.lore { margin-top:6px; min-height:18px; }
+.battle-result { margin-top:14px; padding:12px; border:1px solid var(--line); border-radius:10px; background:#0f0d0b; min-height:52px; }
+.battle-win { color:var(--green); font-weight:800; margin-bottom:8px; }
+.battle-log { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted); }
+.log-line strong { color:var(--orange); }
+.offers-list { display:flex; flex-direction:column; gap:10px; margin-top:10px; }
+.offer { border:1px solid var(--line); border-radius:10px; padding:10px; background:#12100e; }
+@media (max-width: 980px){ .tcg-layout,.field-row{grid-template-columns:1fr;} }
+
+.lang-select { background:var(--panel-2); border:1px solid var(--line); color:var(--text); border-radius:8px; padding:6px 8px; font-size:12px; max-width:130px; }
+.battle-history { display:flex; flex-direction:column; gap:6px; margin-top:10px; }
+.leaderboard { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+.lb-row { display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#12100e; font-size:12px; }
+.pay-proof { display:flex; flex-direction:column; gap:8px; margin-top:12px; border-top:1px solid var(--line); padding-top:12px; }
+.pay-proof .field { margin:0; }
+[data-i18n] { transition: opacity .12s; }
+
+.wallet-box { background:rgba(247,147,26,0.05); border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:8px; }
+.wallet-box small { color:var(--muted); font-size:11px; line-height:1.5; }
+.wallet-box a, .hint a, .footer a { color:var(--orange); text-decoration:none; }
+.wallet-box a:hover, .hint a:hover, .footer a:hover { text-decoration:underline; }
