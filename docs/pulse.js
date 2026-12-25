@@ -90,5 +90,5 @@
     return DISCOUNT_SATS[Math.max(1, Math.min(5, Number(difficulty) || 1))];
   }
 
-  root.SatForgePulse = { refresh, solvePow, discountFor, shau: sha256Hex, get solution() { return solution; }, setSolution(s) { solution = s; }, DISCOUNT_SATS };
+  root.SatForgePulse = { refresh, solvePow, discountFor, sha256Hex, get solution() { return solution; }, setSolution(s) { solution = s; }, DISCOUNT_SATS };
 })(window);
