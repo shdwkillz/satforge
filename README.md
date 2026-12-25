@@ -10,6 +10,8 @@ Visitors design a deterministic **Proof-of-Stack card** (generative SVG art with
 
 Plus a full **Bitcoin TCG Arena**: upload your own artwork to forge a collectible trading card, trade peer-to-peer, and battle worldwide in any of 12 languages. Card stats and rarity derive deterministically from the SHA-256 of your image, timestamped against a real Bitcoin mainnet block hash. Ask prices and battle wagers settle directly between Lightning wallets via LNURL-pay / Lightning Address — **self-custody, zero platform escrow, zero keys held by SatForge**.
 
+**v2 upgrades:** live Bitcoin mainnet telemetry (block height, BTC/USD price, sats per dollar, fee rate) from mempool.space; a **verifiable SHA-256 Proof-of-Work discount** bound to the current block (solve real hashes to pay fewer sats for a mint); a tactical 5-card deck battle engine with elemental advantages, mana-powered ultimates, shields, burn, guards, and animated round-by-round replay; and printable 640×896 collectible card PNGs embedding your uploaded art, stats, rarity, Bitcoin anchor, and Lightning details.
+
 No fake mining, no "send 0.001 BTC to get 1 BTC", no cloud service taking a cut. Invoices settle straight into your own wallet.
 
 ## Quick start
@@ -47,23 +49,28 @@ Environment variables also work (handy for hosting): `PORT`, `LNBITS_URL`, `LNBI
 | `lib/ledger.js` | Persistent sats ledger (`data/ledger.json`) + CSV export |
 | `lib/config.js` | Config with env overrides (`data/config.json`) |
 | `lib/tcg.js` | Bitcoin-anchored TCG engine (SHA-256 stats, rarity, trades, battles, settlement proofs, leaderboard) |
+| `lib/bitcoin.js` | Live Bitcoin telemetry + verifiable PoW discount challenges (honest work-for-discount) |
+| `lib/battle.js` | Tactical deck battle engine (UMD — shared by Node and browser, deterministic) |
+| `lib/cardart.js` | 640×896 collectible card SVG/PNG renderer (UMD — shared by Node and browser) |
 | `setup.js` | Interactive wallet setup + `--check` / `--demo` |
-| `public/` | Full app UI (mint, TCG Arena, tip jar, ledger, gallery), 12-language i18n, vendored MIT QR generator |
+| `public/` | Full app UI (Bitcoin Pulse, PoW mint, TCG Arena, tip jar, ledger, gallery), 12-language i18n, vendored MIT QR generator |
 | `docs/` | Static GitHub Pages build (LNURL-pay + browser-only self-custody TCG wallet, no backend) |
 
 ### API
 
 - `GET /api/config` — public config, palettes, patterns, ledger summary
 - `GET /api/preview?handle=...&message=...&palette=...&pattern=...&seed=...` — live SVG preview
-- `POST /api/invoice` — `{ "kind": "mint", "design": {...} }` or `{ "kind": "tip", "amount": 210 }`
+- `GET /api/bitcoin` — live Bitcoin mainnet height, tip hash, BTC/USD price, sats/USD, fee estimates
+- `GET /api/pow/challenge` / `POST /api/pow/verify` — honest SHA-256 work-for-discount bound to the tip block
+- `POST /api/invoice` — `{ "kind": "mint", "design": {...}, "pow": {...} }` or `{ "kind": "tip", "amount": 210 }`
 - `GET /api/invoice/:id` — poll payment status (settles on paid)
 - `POST /api/invoice/:id/demo-pay` — simulate settlement (demo mode only)
 - `GET /api/receipt/:token` — unlocked paid SVG
 - `GET /api/ledger` / `GET /api/ledger.csv` — earnings + export
 - `GET/POST /api/tcg/cards` — global P2P card market (POST accepts a PNG/JPG/WEBP/GIF data URL, anchors to the current Bitcoin block)
-- `GET /api/tcg/cards/:id` / `POST /api/tcg/cards/:id/settle` — card lookup and Lightning payment_hash proof
+- `GET /api/tcg/cards/:id` / `GET /api/tcg/cards/:id/card.svg` / `POST /api/tcg/cards/:id/settle` — card lookup, printable collectible card SVG, and Lightning payment_hash proof
 - `GET/POST /api/tcg/offers`, `POST /api/tcg/offers/:id/(accept|decline|cancel)` — peer-to-peer card swaps
-- `POST /api/tcg/battle`, `GET /api/tcg/battles` — deterministic battles with optional P2P sats wagers paid to the winner's Lightning Address
+- `POST /api/tcg/battle`, `GET /api/tcg/battles` — deterministic tactical deck battles (`deckAIds` / `deckBIds`, up to 5 each) with optional P2P sats wagers paid to the winner's Lightning Address
 - `GET /api/tcg/settlements`, `GET /api/tcg/leaderboard` — recorded Lightning sales and earnings rankings
 
 ## Static site (GitHub Pages / `docs/`)
@@ -83,7 +90,7 @@ For the shared global card market, real-time payment verification, trade offers,
 
 Bitcoin mining is SHA-256 proof-of-work at industrial ASIC scale. A JavaScript loop hashing random strings (including `miner.js` scripts floating around the internet that print `SHARE FOUND` every few thousand hashes) **cannot** mine BTC or submit valid shares to a real pool — it just burns CPU and displays fake numbers.
 
-SatForge takes the honest route: it sells a real digital good and accepts real Lightning payments, so every sat in the ledger is money someone actually sent you.
+SatForge takes the honest route: it sells a real digital good and accepts real Lightning payments, so every sat in the ledger is money someone actually sent you. The Proof-of-Work widget is **work-for-a-discount** on the mint price (verifiable SHA-256 hashes bound to a real Bitcoin block tip), not a claim to mine blocks or earn block rewards.
 
 ## Credits
 

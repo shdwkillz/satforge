@@ -16,6 +16,7 @@
       wallet_title: 'Self-custody wallet', export_wallet: 'Export cards', import_wallet: 'Import cards',
       leaderboard: 'Earned leaderboard', settle_btn: 'Record payment proof', no_image: 'No image selected',
       lightning_hint: 'No keys held by SatForge. Payments go directly to the seller\'s Lightning Address.',
+      pow_title: '⚡ Proof-of-Work discount', pow_btn: 'Compute PoW', deck_a: 'Deck A (up to 5)', deck_b: 'Deck B (up to 5)', card_png: 'Card PNG ⬇',
     }},
     es: { name: 'Español', dir: 'ltr', t: {
       tab_mint: 'Acuñar', tab_tcg: 'Arena TCG', tab_tip: 'Propina', tab_ledger: 'Libro',
@@ -30,6 +31,7 @@
       wallet_title: 'Billetera de autocustodia', export_wallet: 'Exportar cartas', import_wallet: 'Importar cartas',
       leaderboard: 'Clasificación de sats', settle_btn: 'Registrar prueba de pago', no_image: 'Sin imagen',
       lightning_hint: 'SatForge no guarda claves. Los pagos van directo a la dirección Lightning del vendedor.',
+      pow_title: '⚡ Descuento Proof-of-Work', pow_btn: 'Calcular PoW', deck_a: 'Mazo A (hasta 5)', deck_b: 'Mazo B (hasta 5)', card_png: 'PNG ⬇',
     }},
     fr: { name: 'Français', dir: 'ltr', t: {
       tab_mint: 'Frapper', tab_tcg: 'Arène TCG', tab_tip: 'Pourboire', tab_ledger: 'Registre',
@@ -44,6 +46,7 @@
       wallet_title: 'Portefeuille autocustodie', export_wallet: 'Exporter', import_wallet: 'Importer',
       leaderboard: 'Classement sats', settle_btn: 'Enregistrer preuve', no_image: 'Aucune image',
       lightning_hint: 'SatForge ne détient aucune clé. Les paiements vont directement à l\'adresse Lightning du vendeur.',
+      pow_title: '⚡ Réduction Proof-of-Work', pow_btn: 'Calculer PoW', deck_a: 'Deck A (5 max)', deck_b: 'Deck B (5 max)', card_png: 'PNG ⬇',
     }},
     de: { name: 'Deutsch', dir: 'ltr', t: {
       tab_mint: 'Prägen', tab_tcg: 'TCG-Arena', tab_tip: 'Trinkgeld', tab_ledger: 'Ledger',
@@ -58,6 +61,7 @@
       wallet_title: 'Selbstverwahrungs-Wallet', export_wallet: 'Exportieren', import_wallet: 'Importieren',
       leaderboard: 'Sats-Rangliste', settle_btn: 'Zahlungsnachweis', no_image: 'Kein Bild',
       lightning_hint: 'SatForge hält keine Schlüssel. Zahlungen gehen direkt an die Lightning-Adresse des Verkäufers.',
+      pow_title: '⚡ Proof-of-Work-Rabatt', pow_btn: 'PoW berechnen', deck_a: 'Deck A (bis 5)', deck_b: 'Deck B (bis 5)', card_png: 'Karten-PNG ⬇',
     }},
     pt: { name: 'Português', dir: 'ltr', t: {
       tab_mint: 'Cunhar', tab_tcg: 'Arena TCG', tab_tip: 'Gorjeta', tab_ledger: 'Livro',
@@ -72,6 +76,7 @@
       wallet_title: 'Carteira autocustódia', export_wallet: 'Exportar', import_wallet: 'Importar',
       leaderboard: 'Ranking de sats', settle_btn: 'Registrar prova', no_image: 'Sem imagem',
       lightning_hint: 'SatForge não guarda chaves. Pagamentos vão direto ao endereço Lightning do vendedor.',
+      pow_title: '⚡ Desconto Proof-of-Work', pow_btn: 'Calcular PoW', deck_a: 'Baralho A (até 5)', deck_b: 'Baralho B (até 5)', card_png: 'PNG ⬇',
     }},
     ja: { name: '日本語', dir: 'ltr', t: {
       tab_mint: 'ミント', tab_tcg: 'TCGアリーナ', tab_tip: 'チップ', tab_ledger: '台帳',
@@ -86,6 +91,7 @@
       wallet_title: '自己管理ウォレット', export_wallet: '書き出し', import_wallet: '読み込み',
       leaderboard: '獲得サッツ榜', settle_btn: '支払い証明を記録', no_image: '画像なし',
       lightning_hint: 'SatForgeは鍵を保管しません。支払いは売り手のLightningアドレスへ直接送られます。',
+      pow_title: '⚡ PoW 割引', pow_btn: 'PoW を計算', deck_a: 'デッキ A（最大5）', deck_b: 'デッキ B（最大5）', card_png: 'カード PNG ⬇',
     }},
     zh: { name: '中文', dir: 'ltr', t: {
       tab_mint: '铸造', tab_tcg: 'TCG竞技场', tab_tip: '打赏', tab_ledger: '账本',
@@ -100,6 +106,7 @@
       wallet_title: '自托管钱包', export_wallet: '导出卡牌', import_wallet: '导入卡牌',
       leaderboard: '收益排行榜', settle_btn: '登记支付凭证', no_image: '未选择图片',
       lightning_hint: 'SatForge 不保管任何密钥，付款直达卖家的 Lightning 地址。',
+      pow_title: '⚡ 工作量证明折扣', pow_btn: '计算 PoW', deck_a: '卡组 A（最多5张）', deck_b: '卡组 B（最多5张）', card_png: '卡片 PNG ⬇',
     }},
     ko: { name: '한국어', dir: 'ltr', t: {
       tab_mint: '민트', tab_tcg: 'TCG 아레나', tab_tip: '팁', tab_ledger: '원장',
@@ -114,6 +121,7 @@
       wallet_title: '자체 보관 지갑', export_wallet: '내보내기', import_wallet: '가져오기',
       leaderboard: '수익 순위', settle_btn: '결제 증명 기록', no_image: '이미지 없음',
       lightning_hint: 'SatForge는 키를 보관하지 않습니다. 결제는 판매자의 Lightning 주소로 직접 전송됩니다.',
+      pow_title: '⚡ PoW 할인', pow_btn: 'PoW 계산', deck_a: '덱 A (최대 5)', deck_b: '덱 B (최대 5)', card_png: '카드 PNG ⬇',
     }},
     ru: { name: 'Русский', dir: 'ltr', t: {
       tab_mint: 'Чеканка', tab_tcg: 'TCG Арена', tab_tip: 'Чаевые', tab_ledger: 'Реестр',
@@ -128,6 +136,7 @@
       wallet_title: 'Кошелёк самохранения', export_wallet: 'Экспорт', import_wallet: 'Импорт',
       leaderboard: 'Рейтинг сатов', settle_btn: 'Записать доказательство', no_image: 'Нет изображения',
       lightning_hint: 'SatForge не хранит ключи. Оплата идёт напрямую на Lightning-адрес продавца.',
+      pow_title: '⚡ Скидка за PoW', pow_btn: 'Вычислить PoW', deck_a: 'Колода A (до 5)', deck_b: 'Колода B (до 5)', card_png: 'PNG карты ⬇',
     }},
     ar: { name: 'العربية', dir: 'rtl', t: {
       tab_mint: 'سكّ', tab_tcg: 'ساحة TCG', tab_tip: 'إكرامية', tab_ledger: 'السجل',
@@ -142,6 +151,7 @@
       wallet_title: 'محفظة الحفظ الذاتي', export_wallet: 'تصدير', import_wallet: 'استيراد',
       leaderboard: 'لوحة الأرباح', settle_btn: 'تسجيل إثبات الدفع', no_image: 'لم تُختر صورة',
       lightning_hint: 'لا يحتفظ SatForge بأي مفاتيح. تذهب المدفوعات مباشرة إلى عنوان Lightning للبائع.',
+      pow_title: '⚡ خصم إثاث العمل', pow_btn: 'حساب PoW', deck_a: 'مجموعة A (حتى 5)', deck_b: 'مجموعة B (حتى 5)', card_png: 'بطاقة PNG ⬇',
     }},
     hi: { name: 'हिन्दी', dir: 'ltr', t: {
       tab_mint: 'मिंट', tab_tcg: 'TCG अखाड़ा', tab_tip: 'टिप', tab_ledger: 'लेखा',
@@ -156,6 +166,7 @@
       wallet_title: 'स्व-कस्टडी वॉलेट', export_wallet: 'निर्यात', import_wallet: 'आयात',
       leaderboard: 'सैट्स लीडरबोर्ड', settle_btn: 'भुगतान प्रमाण दर्ज करें', no_image: 'कोई छवि नहीं',
       lightning_hint: 'SatForge कोई कुंजी नहीं रखता। भुगतान सीधे विक्रेता के Lightning पते पर जाता है।',
+      pow_title: '⚡ प्रूफ़-ऑफ़-वर्क छूट', pow_btn: 'PoW हल करें', deck_a: 'डेक A (अधिकतम 5)', deck_b: 'डेक B (अधिकतम 5)', card_png: 'कार्ड PNG ⬇',
     }},
     it: { name: 'Italiano', dir: 'ltr', t: {
       tab_mint: 'Conia', tab_tcg: 'Arena TCG', tab_tip: 'Mancia', tab_ledger: 'Registro',
@@ -170,6 +181,7 @@
       wallet_title: 'Portafoglio autocustodia', export_wallet: 'Esporta', import_wallet: 'Importa',
       leaderboard: 'Classifica sats', settle_btn: 'Registra prova', no_image: 'Nessuna immagine',
       lightning_hint: 'SatForge non custodisce chiavi. I pagamenti vanno diretti all\'indirizzo Lightning del venditore.',
+      pow_title: '⚡ Sconto Proof-of-Work', pow_btn: 'Calcola PoW', deck_a: 'Mazzo A (fino a 5)', deck_b: 'Mazzo B (fino a 5)', card_png: 'Carta PNG ⬇',
     }},
   };
 

@@ -297,7 +297,54 @@
     document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
     if (name === 'ledger') refreshLedger();
     if (name === 'tcg' && window.SatForgeTcg) window.SatForgeTcg.refresh();
+    if (window.SatForgePulse) window.SatForgePulse.refresh();
     if (window.SatForgeI18n) window.SatForgeI18n.apply();
+  }
+
+  function setupPulseAndPow() {
+    const P = window.SatForgePulse;
+    if (!P) return;
+    P.refresh();
+    const refreshBtn = $('btc-refresh');
+    if (refreshBtn) refreshBtn.addEventListener('click', () => P.refresh());
+
+    const slider = $('pow-difficulty');
+    const discountEl = $('pow-discount');
+    const statusEl = $('pow-status');
+    const btn = $('pow-btn');
+    if (!slider || !btn) return;
+
+    let solved = null;
+    const updatePrice = () => {
+      const base = state.config.mintPriceSats;
+      const off = solved ? solved.discountSats : 0;
+      discountEl.textContent = `−${off} sats`;
+      $('cta-price').textContent = Math.max(1, base - off);
+    };
+    const reset = () => { solved = null; P.setSolution(null); statusEl.textContent = 'Not solved'; updatePrice(); };
+
+    slider.addEventListener('input', () => {
+      discountEl.textContent = `−${P.discountFor(slider.value)} sats (max)`;
+      if (solved) reset();
+    });
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      statusEl.textContent = 'Hashing…';
+      try {
+        solved = await P.solvePow(slider.value, ({ hashes, elapsedMs }) => {
+          statusEl.textContent = `${hashes.toLocaleString('en-US')} hashes · ${(elapsedMs / 1000).toFixed(1)}s`;
+        });
+        statusEl.textContent = `✅ Solved in ${solved.hashes.toLocaleString('en-US')} hashes (${(solved.ms / 1000).toFixed(1)}s) · d=${solved.difficulty}`;
+        updatePrice();
+      } catch (err) {
+        statusEl.textContent = 'Failed: ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    state.getPow = () => solved;
+    state.clearPow = reset;
+    updatePrice();
   }
 
   async function init() {
@@ -309,7 +356,7 @@
     }
 
     $('site-title').textContent = state.config.title;
-    $('hero-price').textContent = `${state.config.mintPriceSats} sats`;
+    if ($('hero-price')) $('hero-price').textContent = `${state.config.mintPriceSats} sats`;
     $('mint-price').textContent = state.config.mintPriceSats;
     $('cta-price').textContent = state.config.mintPriceSats;
     state.design.sats = state.config.mintPriceSats;
@@ -321,6 +368,7 @@
 
     buildPickers();
     buildTipPresets();
+    setupPulseAndPow();
     updatePreview();
     refreshLedger();
     refreshGallery();
@@ -349,10 +397,12 @@
       btn.disabled = true;
       try {
         syncDesignFromInputs();
+        const pow = state.getPow ? state.getPow() : null;
         const invoice = await api('/api/invoice', {
           method: 'POST',
-          body: JSON.stringify({ kind: 'mint', design: state.design }),
+          body: JSON.stringify({ kind: 'mint', design: state.design, ...(pow ? { pow } : {}) }),
         });
+        if (state.clearPow) state.clearPow();
         await openInvoiceModal(invoice, async (paid) => {
           closeModal();
           await unlockCard(paid.token);

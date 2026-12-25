@@ -11,6 +11,9 @@ const art = require('./lib/art');
 const ledger = require('./lib/ledger');
 const lnbits = require('./lib/lnbits');
 const tcg = require('./lib/tcg');
+const bitcoin = require('./lib/bitcoin');
+const battleEngine = require('./lib/battle');
+const cardart = require('./lib/cardart');
 
 const cfg = configLib.load();
 configLib.ensureDataDir();
@@ -24,6 +27,8 @@ const STATIC_FILES = {
   '/app.js': { file: 'app.js', type: 'application/javascript; charset=utf-8' },
   '/tcg.js': { file: 'tcg.js', type: 'application/javascript; charset=utf-8' },
   '/i18n.js': { file: 'i18n.js', type: 'application/javascript; charset=utf-8' },
+  '/battle.js': { file: '../lib/battle.js', type: 'application/javascript; charset=utf-8' },
+  '/cardart.js': { file: '../lib/cardart.js', type: 'application/javascript; charset=utf-8' },
   '/qrcode.js': { file: 'qrcode.js', type: 'application/javascript; charset=utf-8' },
   '/favicon.svg': { file: 'favicon.svg', type: 'image/svg+xml' },
 };
@@ -129,6 +134,7 @@ function publicOrder(order) {
     demo: order.demo,
     paid: order.paid,
     token: order.paid ? order.token : null,
+    pow: order.pow || null,
     createdAt: order.createdAt,
   };
 }
@@ -145,6 +151,7 @@ function settle(order) {
     id: order.id,
     paidAt: order.paidAt,
     kind: order.kind,
+    pow: order.pow || null,
   };
   saveOrders();
 
@@ -228,7 +235,7 @@ function receiptPage(token, order) {
     <div class="meta">
       <span><strong>@${esc(d.handle)}</strong></span>
       <span>${esc(d.message)}</span>
-      <span>${order.sats.toLocaleString('en-US')} sats</span>
+      <span>${order.sats.toLocaleString('en-US')} sats${order.pow ? ` (PoW −${order.pow.discountSats})` : ''}</span>
       <span>${esc(rarity)}</span>
       <span style="font-family:monospace">PROOF ${esc(id)}</span>
     </div>
@@ -272,9 +279,38 @@ async function handleApi(req, res, url) {
       ...configLib.publicConfig(cfg),
       palettes: art.PALETTES,
       patterns: art.PATTERNS,
+      bitcoin: await bitcoin.telemetry(),
       ledger: ledger.summary(),
       gallery: gallery(),
     });
+  }
+
+  if (req.method === 'GET' && p === '/api/bitcoin') {
+    return sendJson(res, 200, await bitcoin.telemetry());
+  }
+
+  if (req.method === 'GET' && p === '/api/pow/challenge') {
+    const tip = await bitcoin.telemetry();
+    return sendJson(res, 200, {
+      challenge: bitcoin.powChallenge('satforge-mint-v2', tip.height),
+      difficulty: 1,
+      maxDifficulty: 5,
+      discounts: bitcoin.DISCOUNT_SATS,
+      baseSats: cfg.mintPriceSats,
+      height: tip.height,
+      source: tip.source,
+    });
+  }
+
+  if (req.method === 'POST' && p === '/api/pow/verify') {
+    let body; try { body = await readBody(req); } catch (err) { return sendJson(res, 400, { error: err.message }); }
+    const tip = await bitcoin.telemetry();
+    if (!bitcoin.verifyChallenge(body.challenge, 'satforge-mint-v2', tip.height)) {
+      return sendJson(res, 400, { error: 'Challenge is stale — refresh and try again' });
+    }
+    const check = bitcoin.verifyPow(body || {}, cfg.mintPriceSats);
+    if (!check.ok) return sendJson(res, 400, check);
+    return sendJson(res, 200, check);
   }
 
   if (req.method === 'GET' && p === '/api/gallery') {
@@ -298,6 +334,16 @@ async function handleApi(req, res, url) {
     const card = tcg.getCard(matchTcgCard[1]);
     if (!card) return sendJson(res, 404, { error: 'Card not found' });
     return sendJson(res, 200, { card });
+  }
+  const matchCardSvg = p.match(/^\/api\/tcg\/cards\/([a-f0-9]{16})\/card\.svg$/);
+  if (req.method === 'GET' && matchCardSvg) {
+    const card = tcg.getCard(matchCardSvg[1]);
+    if (!card) return sendJson(res, 404, { error: 'Card not found' });
+    setHeaders(res, 200, 'image/svg+xml; charset=utf-8', {
+      'Content-Security-Policy': "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox",
+      'Cache-Control': 'no-cache',
+    });
+    return res.end(cardart.svg(card));
   }
   const matchSettle = p.match(/^\/api\/tcg\/cards\/([a-f0-9]{16})\/settle$/);
   if (req.method === 'POST' && matchSettle) {
@@ -371,9 +417,20 @@ async function handleApi(req, res, url) {
     const demo = !live;
     let sats, design = null, memo, label;
 
+    let pow = null;
     if (kind === 'mint') {
-      sats = cfg.mintPriceSats;
       design = art.normalizeDesign(body.design || {});
+      sats = cfg.mintPriceSats;
+      if (body.pow) {
+        const tip = await bitcoin.telemetry();
+        if (!bitcoin.verifyChallenge(body.pow.challenge, 'satforge-mint-v2', tip.height)) {
+          return sendJson(res, 400, { error: 'Proof-of-Work challenge expired. Recompute it.' });
+        }
+        const check = bitcoin.verifyPow(body.pow, cfg.mintPriceSats);
+        if (!check.ok) return sendJson(res, 400, check);
+        sats = check.finalSats;
+        pow = { difficulty: check.difficulty, nonce: check.nonce, digest: check.digest, discountSats: check.discountSats };
+      }
       memo = `${cfg.memoPrefix}: Proof of Stack @${design.handle}`;
       label = `@${design.handle}`;
     } else {
@@ -402,7 +459,7 @@ async function handleApi(req, res, url) {
       bolt11 = `lnbc${sats}ndemo1${id}...DEMO-INVOICE-NOT-PAYABLE`;
     }
 
-    const order = { id, kind, sats, design, label, paymentHash, bolt11, demo, paid: false, token: null, createdAt: new Date().toISOString(), expiresAt: Date.now() + 15 * 60_000 };
+    const order = { id, kind, sats, design, label, pow, paymentHash, bolt11, demo, paid: false, token: null, createdAt: new Date().toISOString(), expiresAt: Date.now() + 15 * 60_000 };
     pending.set(id, order);
     return sendJson(res, 201, publicOrder(order));
   }

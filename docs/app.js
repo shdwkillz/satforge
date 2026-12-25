@@ -13,7 +13,9 @@
     },
     address: params.get('ln') || localStorage.getItem('satforge_ln') || '',
     paidSvg: null,
+    pow: null,
   };
+  const currentSats = () => Math.max(1, priceSats - (state.pow ? state.pow.discountSats : 0));
 
   function escapeHtml(s) {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -46,7 +48,7 @@
     $('tip-link').href = live ? `lightning:${encodeURIComponent(addr)}` : '#';
   }
   function unlock(paidSats) {
-    state.paidSvg = A.renderSvg(state.design, { paid: true, paidSats: paidSats || priceSats });
+    state.paidSvg = A.renderSvg(state.design, { paid: true, paidSats: paidSats || currentSats() });
     $('preview').innerHTML = state.paidSvg;
     $('unlocked-actions').hidden = false;
     $('modal').hidden = true;
@@ -120,12 +122,45 @@
     if (window.SatForgeI18n) window.SatForgeI18n.apply();
   }
 
+  function setupPulseAndPow() {
+    const P = window.SatForgePulse;
+    if (!P) return;
+    P.refresh();
+    $('btc-refresh').addEventListener('click', () => P.refresh());
+    const slider = $('pow-difficulty');
+    const btn = $('pow-btn');
+    const discountEl = $('pow-discount');
+    const statusEl = $('pow-status');
+    const update = () => {
+      discountEl.textContent = `−${state.pow ? state.pow.discountSats : 0} sats`;
+      $('cta-price').textContent = currentSats();
+    };
+    slider.addEventListener('input', () => {
+      if (state.pow) { state.pow = null; P.setSolution(null); statusEl.textContent = 'Not solved'; }
+      discountEl.textContent = `−${P.discountFor(slider.value)} sats (max)`;
+      update();
+    });
+    btn.addEventListener('click', async () => {
+      btn.disabled = true; statusEl.textContent = 'Hashing…';
+      try {
+        state.pow = await P.solvePow(slider.value, ({ hashes, elapsedMs }) => {
+          statusEl.textContent = `${hashes.toLocaleString('en-US')} hashes · ${(elapsedMs / 1000).toFixed(1)}s`;
+        });
+        statusEl.textContent = `✅ Solved in ${state.pow.hashes.toLocaleString('en-US')} hashes · d=${state.pow.difficulty}`;
+        update();
+      } catch (e) { statusEl.textContent = 'Failed: ' + e.message; }
+      finally { btn.disabled = false; }
+    });
+    update();
+  }
+
   function init() {
     document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => switchTab(t.dataset.tab)));
-    $('hero-price').textContent = `${priceSats} sats`;
+    if ($('hero-price')) $('hero-price').textContent = `${priceSats} sats`;
     $('cta-price').textContent = priceSats;
     $('ln-address').value = state.address;
     buildPickers();
+    setupPulseAndPow();
     updatePreview();
     updateWalletMode();
 
@@ -141,10 +176,11 @@
       $('mint-error').hidden = true;
       const btn = $('mint-btn'); btn.disabled = true;
       const addr = state.address.trim();
+      const sats = currentSats();
       $('modal').hidden = false;
       $('demo-banner').hidden = Boolean(addr);
       $('confirm-paid').hidden = !addr;
-      $('modal-sats').textContent = priceSats.toLocaleString('en-US');
+      $('modal-sats').textContent = sats.toLocaleString('en-US');
       $('modal-invoice').value = '';
       $('modal-qr').innerHTML = '<div class="loading" style="color:#666">Generating…</div>';
       setStatus('Waiting for payment…');
@@ -152,13 +188,13 @@
       const open = $('modal-open');
       if (!addr) {
         $('modal-subtitle').textContent = 'Demo invoice — simulate payment to unlock your card.';
-        $('modal-invoice').value = `lnbc${priceSats}ndemo1satforge...DEMO-INVOICE-NOT-PAYABLE`;
+        $('modal-invoice').value = `lnbc${sats}ndemo1satforge...DEMO-INVOICE-NOT-PAYABLE`;
         renderQr($('modal-invoice').value);
         open.style.display = 'none';
       } else {
         $('modal-subtitle').textContent = `Paying ${escapeHtml(addr)} via Lightning Address.`;
         try {
-          const bolt11 = await resolveLightningAddress(addr, priceSats * 1000);
+          const bolt11 = await resolveLightningAddress(addr, sats * 1000);
           $('modal-invoice').value = bolt11;
           renderQr(bolt11);
           open.href = 'lightning:' + bolt11;
@@ -177,8 +213,8 @@
       btn.disabled = false;
     });
 
-    $('demo-pay').onclick = () => unlock(priceSats);
-    $('confirm-paid').onclick = () => unlock(priceSats);
+    $('demo-pay').onclick = () => unlock(currentSats());
+    $('confirm-paid').onclick = () => unlock(currentSats());
     $('modal-close').onclick = $('modal').querySelector('[data-close]').onclick = () => { $('modal').hidden = true; };
     $('modal-copy').onclick = async () => {
       await navigator.clipboard.writeText($('modal-invoice').value);

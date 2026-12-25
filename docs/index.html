@@ -27,6 +27,15 @@
     </div>
   </header>
 
+  <div class="pulse-bar" aria-label="Live Bitcoin mainnet telemetry">
+    <span class="pulse-status" id="btc-status">○ CONNECTING</span>
+    <span>BTC <strong id="btc-height">—</strong></span>
+    <span><strong id="btc-price">—</strong></span>
+    <span id="btc-sats-usd">—</span>
+    <span>Fees <strong id="btc-fee">—</strong></span>
+    <button id="btc-refresh" class="btn ghost tiny" type="button" title="Refresh live Bitcoin data">↻</button>
+  </div>
+
   <main>
     <!-- MINT TAB -->
     <section id="tab-mint" class="tab-panel active">
@@ -53,6 +62,16 @@
               <input id="ln-address" type="text" placeholder="you@getalby.com" autocomplete="off">
             </label>
             <small>Set it once to collect real sats with zero backend. Saved only in this browser, or share <code>?ln=you@getalby.com</code>.</small>
+          </div>
+
+          <div class="pow-box">
+            <div class="pow-head"><strong data-i18n="pow_title">⚡ Proof-of-Work discount</strong><span id="pow-discount" class="orange mono">−0 sats</span></div>
+            <p class="muted small">Solve real SHA-256 hashes bound to this Bitcoin block. Self-custody honor discount — pay your chosen Lightning Address less after solving. Never fake BTC mining.</p>
+            <div class="pow-row">
+              <label class="pow-slider">Difficulty <input id="pow-difficulty" type="range" min="1" max="5" value="2"></label>
+              <button id="pow-btn" class="btn ghost small-btn" type="button" data-i18n="pow_btn">Compute PoW</button>
+            </div>
+            <div id="pow-status" class="mono small muted">Not solved</div>
           </div>
 
           <button id="mint-btn" class="btn primary big" type="button">Mint card for <span id="cta-price">21</span> sats ⚡</button>
@@ -125,9 +144,11 @@
         <div class="card">
           <div class="card-head"><h2 data-i18n="arena_title">Battle Arena</h2><span class="muted" data-i18n="arena_sub">hash-seeded · P2P wagers</span></div>
           <div class="field-row">
-            <label class="field"><span>Card A</span><select id="battle-a"></select></label>
-            <label class="field"><span>Card B</span><select id="battle-b"></select></label>
+            <label class="field"><span data-i18n="deck_a">Deck A (pick up to 5)</span><select id="battle-a" multiple size="4"></select></label>
+            <label class="field"><span data-i18n="deck_b">Deck B (pick up to 5)</span><select id="battle-b" multiple size="4"></select></label>
           </div>
+          <div class="type-chart">⚡ &gt; 💧 &gt; 🔥 &gt; ⛰ &gt; 🌪 &gt; ⚡ · 1.35× advantage · elemental ultimates cost mana</div>
+          <div id="battle-history" class="battle-history"></div>
           <div class="field-row">
             <label class="field"><span>Wager per player (sats, 0 = friendly)</span><input id="battle-stake" type="number" min="0" max="1000000" value="0"></label>
             <label class="field"><span>Opponent Lightning Address</span><input id="battle-opp-ln" type="text" maxlength="120" placeholder="opponent@wallet.com"></label>
@@ -141,6 +162,7 @@
           </div>
           <button id="trade-offer-btn" class="btn ghost" type="button">Send trade offer</button>
           <div id="offers-list" class="offers-list"></div>
+          <div id="tcg-leaderboard" class="leaderboard" hidden></div>
         </div>
       </div>
 
@@ -205,6 +227,9 @@
   <script>window.SATFORGE_STATIC = true;</script>
   <script src="qrcode.js"></script>
   <script src="art.js"></script>
+  <script src="battle.js"></script>
+  <script src="cardart.js"></script>
+  <script src="pulse.js"></script>
   <script src="i18n.js"></script>
   <script src="app.js"></script>
   <script src="tcg.js"></script>

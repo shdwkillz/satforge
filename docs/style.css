@@ -355,3 +355,20 @@ td.sats { color: var(--orange); font-weight: 800; }
 .wallet-box small { color:var(--muted); font-size:11px; line-height:1.5; }
 .wallet-box a, .hint a, .footer a { color:var(--orange); text-decoration:none; }
 .wallet-box a:hover, .hint a:hover, .footer a:hover { text-decoration:underline; }
+
+/* Bitcoin Pulse + PoW + Tactical Arena v2 */
+.pulse-bar { display:flex; flex-wrap:wrap; align-items:center; gap:14px; padding:8px clamp(16px,4vw,40px); background:rgba(247,147,26,.06); border-bottom:1px solid var(--line); font-size:12px; color:var(--muted); }
+.pulse-bar strong { color:var(--text); font-family:ui-monospace,monospace; }
+.pulse-status { font-weight:800; letter-spacing:.5px; color:var(--muted); }
+.pulse-status.live { color:#4ade80; }
+.btn.tiny { padding:3px 8px; font-size:12px; }
+.pow-box { background:rgba(247,147,26,.05); border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:6px; }
+.pow-head { display:flex; justify-content:space-between; align-items:center; font-size:13px; }
+.pow-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.pow-slider { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); flex:1; }
+.pow-slider input { accent-color:var(--orange); flex:1; }
+select[multiple] { min-height:96px; padding:6px; }
+select[multiple] option { padding:4px 6px; border-radius:4px; }
+.type-chart { font-size:11px; color:var(--muted); background:#12100e; border:1px solid var(--line); border-radius:8px; padding:7px 10px; margin-bottom:10px; }
+.hp-bars { display:flex; justify-content:space-between; gap:10px; font-size:12px; font-weight:700; margin:8px 0; color:var(--text); }
+.log-line.special { color:var(--orange); }

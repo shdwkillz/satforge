@@ -90,39 +90,37 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  function simBattle(a, b) {
-    const seed = `${a.imageHash}|${b.imageHash}|${Date.now()}|${Math.random()}`;
-    const rand = makeRng(seed);
-    let hpA = a.stats.hp, hpB = b.stats.hp;
-    const log = [];
-    let turn = 0;
-    let side = (a.stats.spd === b.stats.spd ? (rand() > 0.5 ? 'A' : 'B') : (a.stats.spd > b.stats.spd ? 'A' : 'B'));
-    while (hpA > 0 && hpB > 0 && turn < 24) {
-      turn++;
-      if (side === 'A') {
-        const dmg = Math.max(5, Math.floor(a.stats.atk * (0.85 + rand() * 0.3) - b.stats.def * 0.25 + rand() * 8));
-        hpB = Math.max(0, hpB - dmg);
-        log.push({ turn, by: a.name, target: b.name, dmg, hpA, hpB });
-        side = 'B';
-      } else {
-        const dmg = Math.max(5, Math.floor(b.stats.atk * (0.85 + rand() * 0.3) - a.stats.def * 0.25 + rand() * 8));
-        hpA = Math.max(0, hpA - dmg);
-        log.push({ turn, by: b.name, target: a.name, dmg, hpA, hpB });
-        side = 'A';
-      }
+  function simBattle(deckA, deckB, opts = {}) {
+    const engine = global.SatForgeBattle;
+    if (engine) {
+      const sim = engine.battle({
+        deckA, deckB, seed: opts.seed || 'local-arena',
+        stakeSats: opts.stakeSats || 0,
+        payoutLn: opts.payoutLn || '',
+        blockHash: opts.blockHash || '',
+      });
+      const winnerTeam = sim.winnerSide === 'A' ? deckA : deckB;
+      const loserTeam = sim.winnerSide === 'A' ? deckB : deckA;
+      const payoutLn = sim.winnerSide === 'A' ? (opts.opponentLn || '') : (opts.challengerLn || '');
+      return {
+        engine: sim.engine,
+        cardAId: deckA[0].id, cardBId: deckB[0].id,
+        deckAIds: deckA.map((c) => c.id), deckBIds: deckB.map((c) => c.id),
+        a: { id: deckA[0].id, name: deckA[0].name, owner: deckA[0].owner, stats: deckA[0].stats },
+        b: { id: deckB[0].id, name: deckB[0].name, owner: deckB[0].owner, stats: deckB[0].stats },
+        deckA: sim.deckA, deckB: sim.deckB,
+        winnerSide: sim.winnerSide,
+        winnerCardId: sim.winnerCardId,
+        winnerName: sim.winnerName,
+        winnerOwner: sim.winnerOwner,
+        loserName: sim.loserName,
+        rounds: sim.rounds,
+        challengeHash: sim.challengeHash,
+        log: sim.log,
+        createdAt: new Date().toISOString(),
+      };
     }
-    const winnerId = (hpA === hpB
-      ? (a.stats.atk + a.stats.spd >= b.stats.atk + b.stats.spd ? a.id : b.id)
-      : (hpA > hpB ? a.id : b.id));
-    return {
-      cardAId: a.id, cardBId: b.id,
-      a: { id: a.id, name: a.name, owner: a.owner, stats: a.stats },
-      b: { id: b.id, name: b.name, owner: b.owner, stats: b.stats },
-      winnerCardId: winnerId,
-      winnerName: winnerId === a.id ? a.name : b.name,
-      winnerOwner: winnerId === a.id ? a.owner : b.owner,
-      log, challengeHash: seed.slice(0, 24), createdAt: new Date().toISOString(),
-    };
+    throw new Error('Tactical battle engine (battle.js) not loaded');
   }
 
   // LNURL-pay: resolve a Lightning Address to a real BOLT11 invoice (self-custody, no server).
@@ -207,7 +205,7 @@
         <div class="muted small">@${esc(c.owner)} · ${esc(c.element)} · ${esc(c.lang || 'en')} · ${anchorHtml(c.anchor)}</div>
         <div class="muted small lore">${esc(c.lore || '')}</div>
         <div class="stats-grid"><span>ATK ${s.atk || 0}</span><span>DEF ${s.def || 0}</span><span>HP ${s.hp || 0}</span><span>SPD ${s.spd || 0}</span><span>MANA ${s.mana || 0}</span></div>
-        <div class="tcg-card-foot">${pay}<button class="btn ghost small-btn" data-share="${esc(c.id)}">Share ⤴</button></div>
+        <div class="tcg-card-foot">${pay}<button class="btn ghost small-btn" data-print="${esc(c.id)}">${esc(tr('card_png'))}</button><button class="btn ghost small-btn" data-share="${esc(c.id)}">Share ⤴</button></div>
         <div class="muted small mono" style="margin-top:6px">SHA256 ${esc(String(c.imageHash || '').slice(0, 16))}… · ${earned ? earned.toLocaleString('en-US') + ' sats earned' : '0 sats'}</div>
       </div>
     </div>`;
@@ -218,15 +216,18 @@
     if (!el) return;
     el.innerHTML = cache.cards.length ? cache.cards.map(cardHtml).join('')
       : `<div class="empty">${STATIC ? 'Your local card wallet is empty. Forge a card above or import a shared card.' : 'No cards forged yet. Be the first.'}</div>`;
-    const opts = cache.cards.map((c) => `<option value="${esc(c.id)}">${esc(c.name)} (@${esc(c.owner)})</option>`).join('');
-    ['battle-a', 'battle-b', 'trade-theirs'].forEach((id) => {
-      const e = $(id); if (e) e.innerHTML = `<option value="">Select a card…</option>${opts}`;
+    const opts = cache.cards.map((c) => `<option value="${esc(c.id)}">${esc(c.name)} · ${esc(c.rarity || 'COMMON')} · ${esc(c.element)} (@${esc(c.owner)})</option>`).join('');
+    ['battle-a', 'battle-b'].forEach((id) => {
+      const e = $(id); if (e) e.innerHTML = opts;
     });
+    const theirs = $('trade-theirs');
+    if (theirs) theirs.innerHTML = `<option value="">Select a card…</option>${opts}`;
     const mine = STATIC ? cache.cards : wallet().cards;
     const mEl = $('trade-mine');
     if (mEl) mEl.innerHTML = `<option value="">Select your card…</option>${mine.map((c) => `<option value="${esc(c.id)}">${esc(c.name)} (mine)</option>`).join('')}`;
     el.querySelectorAll('[data-pay]').forEach((b) => b.addEventListener('click', () => openPayModal(b.dataset.pay)));
     el.querySelectorAll('[data-share]').forEach((b) => b.addEventListener('click', () => shareCard(b.dataset.share)));
+    el.querySelectorAll('[data-print]').forEach((b) => b.addEventListener('click', () => downloadCard(b.dataset.print)));
   }
 
   function renderOffers() {
@@ -279,6 +280,7 @@
     $('pay-status').textContent = 'Resolving Lightning Address…';
     $('pay-hash').value = '';
     $('pay-settle').dataset.card = c.id;
+    $('pay-settle').dataset.sats = String(c.priceSats || 0);
     $('pay-settle').disabled = STATIC;
     $('pay-hint').hidden = !STATIC;
     modal.hidden = false;
@@ -312,6 +314,20 @@
       await navigator.clipboard.writeText(code);
       alert('P2P card share code copied! Anyone can paste it into "Import card / code" to receive a verified copy.');
     } catch { prompt('Copy this card share code:', code); }
+  }
+
+  async function downloadCard(cardId) {
+    const c = cache.cards.find((x) => x.id === cardId);
+    if (!c) return;
+    const art = global.SatForgeCardArt;
+    if (!art) return alert('Card renderer (cardart.js) not loaded');
+    try {
+      await art.downloadPng(c);
+    } catch (e) {
+      const svg = await api(`/api/tcg/cards/${cardId}/card.svg`).catch(() => null);
+      if (svg) window.open(`/api/tcg/cards/${cardId}/card.svg`, '_blank');
+      else alert('Could not render card: ' + e.message);
+    }
   }
 
   function download(filename, data) {
@@ -379,7 +395,7 @@
     const el = $('battle-history');
     if (!el || STATIC) return;
     el.innerHTML = cache.battles.length ? cache.battles.slice(0, 5).map((b) => `
-      <div class="muted small">🏆 <strong>${esc(b.winnerName)}</strong> beat ${esc(b.winnerCardId === b.a.id ? b.b.name : b.a.name)}${b.stakeSats ? ` · ${Number(b.prizeSats).toLocaleString('en-US')} sats pot` : ''} · <span class="mono">${esc(b.challengeHash.slice(0, 10))}</span></div>
+      <div class="muted small">🏆 <strong>${esc(b.winnerName)}</strong> beat ${esc(b.loserName || (b.winnerCardId === b.a.id ? b.b.name : b.a.name))}${b.stakeSats ? ` · ${Number(b.prizeSats).toLocaleString('en-US')} sats pot` : ''} · ${b.rounds ? `R${b.rounds} · ` : ''}<span class="mono">${esc(String(b.challengeHash || '').slice(0, 10))}</span></div>
     `).join('') : '';
   }
 
@@ -429,18 +445,31 @@
     } catch (e) { showError(e.message); }
   }
 
+  function logLineHtml(l) {
+    if (l.by) return `<div class="log-line">${esc(l.by)} hits ${esc(l.target)} for <strong>${l.dmg}</strong> (HP ${l.hpA}/${l.hpB})</div>`;
+    return `<div class="log-line ${l.special ? 'special' : ''}"><span class="mono muted">R${l.round}</span> <strong>${esc(l.actor)}</strong> ${l.action === 'Guard' ? 'guards' : `uses <span class="orange">${esc(l.action)}</span> on ${esc(l.target)} for <strong>${l.dmg}</strong>`}${l.note ? ` <span class="muted">(${esc(l.note)})</span>` : ''}</div>`;
+  }
+
   async function doBattle() {
-    const aId = $('battle-a').value, bId = $('battle-b').value;
-    if (!aId || !bId || aId === bId) return alert('Pick two different cards');
+    const aSel = $('battle-a'), bSel = $('battle-b');
+    const aIds = aSel ? Array.from(aSel.selectedOptions).map((o) => o.value).filter(Boolean).slice(0, 5) : [];
+    const bIds = bSel ? Array.from(bSel.selectedOptions).map((o) => o.value).filter(Boolean).slice(0, 5) : [];
+    if (!aIds.length || !bIds.length) return alert('Pick at least one card for each deck');
+    if (aIds.some((id) => bIds.includes(id))) return alert('A card cannot fight itself');
     const stake = Math.max(0, Math.floor(Number($('battle-stake')?.value || 0)));
     const cLn = $('tcg-ln').value.trim();
     const oLn = $('battle-opp-ln')?.value.trim() || '';
+    const out = $('battle-result');
     try {
       let r;
       if (STATIC) {
-        const a = cache.cards.find((c) => c.id === aId), b = cache.cards.find((c) => c.id === bId);
-        r = simBattle(a, b);
-        const payoutLn = r.winnerCardId === a.id ? oLn : cLn;
+        const deckA = aIds.map((id) => cache.cards.find((c) => c.id === id));
+        const deckB = bIds.map((id) => cache.cards.find((c) => c.id === id));
+        if (deckA.some((x) => !x) || deckB.some((x) => !x)) throw new Error('Card not found');
+        const pulse = global.SatForgePulse;
+        const seed = 'p2p-' + Date.now().toString(36);
+        r = simBattle(deckA, deckB, { stakeSats: stake, challengerLn: cLn, opponentLn: oLn, seed });
+        const payoutLn = r.winnerSide === 'A' ? oLn : cLn;
         r.stakeSats = stake;
         r.prizeSats = stake * 2;
         r.payoutLn = payoutLn;
@@ -448,14 +477,29 @@
       } else {
         const res = await api('/api/tcg/battle', {
           method: 'POST',
-          body: JSON.stringify({ cardAId: aId, cardBId: bId, stakeSats: stake, challengerLn: cLn, opponentLn: oLn }),
+          body: JSON.stringify({ deckAIds: aIds, deckBIds: bIds, stakeSats: stake, challengerLn: cLn, opponentLn: oLn }),
         });
         r = res.result;
       }
-      const lines = r.log.slice(-6).map((l) => `<div class="log-line">${esc(l.by)} hits ${esc(l.target)} for <strong>${l.dmg}</strong> (HP ${l.hpA}/${l.hpB})</div>`).join('');
-      $('battle-result').innerHTML = `<div class="battle-win">🏆 ${esc(r.winnerName)} wins${r.prizeSats ? ` · ${r.prizeSats.toLocaleString('en-US')} sats to @${esc(r.winnerOwner)}` : ''}</div>
-        ${r.payoutUri ? `<div class="action-row" style="margin-bottom:8px"><a class="btn ghost small-btn" href="${esc(r.payoutUri)}">Loser pays winner ${Number(r.stakeSats).toLocaleString('en-US')} sats ⚡</a></div>` : ''}
-        <div class="muted small mono">Challenge ${esc(r.challengeHash)}</div><div class="battle-log">${lines}</div>`;
+      // Animated round-by-round replay
+      let i = 0;
+      const render = () => {
+        const shown = r.log.slice(0, i);
+        const a = (r.deckA && r.deckA[0]) ? r.deckA[0] : r.a;
+        const b = (r.deckB && r.deckB[0]) ? r.deckB[0] : r.b;
+        const hp = shown.length ? shown[shown.length - 1] : {};
+        out.innerHTML = `<div class="battle-win">🏆 ${esc(r.winnerName)} wins${r.prizeSats ? ` · ${r.prizeSats.toLocaleString('en-US')} sats to @${esc(r.winnerOwner)}` : ''}</div>
+          ${r.payoutUri ? `<div class="action-row" style="margin-bottom:8px"><a class="btn ghost small-btn" href="${esc(r.payoutUri)}">Loser pays winner ${Number(r.stakeSats).toLocaleString('en-US')} sats ⚡</a></div>` : ''}
+          <div class="hp-bars"><span>${esc(a.name)} ${hp.hpA ?? a.hp ?? '?'} HP</span><span>${esc(b.name)} ${hp.hpB ?? b.hp ?? '?'} HP</span></div>
+          <div class="muted small mono">Challenge ${esc(r.challengeHash)} · ${esc(r.engine || 'tactical-v2')} · Round ${hp.round || r.rounds || 0}</div>
+          <div class="battle-log">${shown.map(logLineHtml).join('')}</div>`;
+      };
+      render();
+      const timer = setInterval(() => {
+        i++;
+        render();
+        if (i >= r.log.length) clearInterval(timer);
+      }, 90);
       if (!STATIC) await refresh();
     } catch (e) { showError(e.message); }
   }
@@ -521,7 +565,7 @@
       try {
         await api(`/api/tcg/cards/${cardId}/settle`, {
           method: 'POST',
-          body: JSON.stringify({ paymentHash, sats: Number($('pay-amount')?.value || 0), buyer: $('tcg-owner').value }),
+          body: JSON.stringify({ paymentHash, sats: Number($('pay-settle').dataset.sats || 0), buyer: $('tcg-owner').value }),
         });
         $('pay-modal').hidden = true;
         await refresh();
@@ -532,7 +576,7 @@
     refresh();
   }
 
-  global.SatForgeTcg = { init, refresh, renderStatic, lnurlInvoice, bitcoinTip, cardHtml, sha256Hex, statsFromHash, rarityFromHash };
+  global.SatForgeTcg = { init, refresh, renderStatic, lnurlInvoice, bitcoinTip, cardHtml, downloadCard, simBattle, sha256Hex, statsFromHash, rarityFromHash };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })(window);
