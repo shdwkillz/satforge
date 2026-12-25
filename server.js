@@ -29,6 +29,7 @@ const STATIC_FILES = {
   '/i18n.js': { file: 'i18n.js', type: 'application/javascript; charset=utf-8' },
   '/battle.js': { file: '../lib/battle.js', type: 'application/javascript; charset=utf-8' },
   '/cardart.js': { file: '../lib/cardart.js', type: 'application/javascript; charset=utf-8' },
+  '/pulse.js': { file: 'pulse.js', type: 'application/javascript; charset=utf-8' },
   '/qrcode.js': { file: 'qrcode.js', type: 'application/javascript; charset=utf-8' },
   '/favicon.svg': { file: 'favicon.svg', type: 'image/svg+xml' },
 };
